@@ -1,14 +1,8 @@
 ---
 import WritingLayout from '../../layouts/WritingLayout.astro';
-import { notebookBotUrl, studyNotes } from '../../lib/notebook';
-import { createPublicClient } from '../../lib/supabase';
+import { notebookBotUrl } from '../../lib/notebook';
 import '../../styles/notebook.css';
 
-const result = await createPublicClient()?.from('rb_posts')
-  .select('slug,title')
-  .eq('article->>collection', 'learning').order('published_at', { ascending: false })
-  .limit(100).abortSignal(AbortSignal.timeout(2500));
-const posts = result?.data ?? [];
 const subjects = [{ name: 'Reasoning', payload: 'subject_reasoning' }];
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
@@ -30,18 +24,11 @@ Astro.response.headers.set('Cache-Control', 'no-store');
         <a class="telegram" href={notebookBotUrl}>Open Telegram bot <span aria-hidden="true">↗</span></a>
       </aside>
     </header>
-    <section id="study-notes" aria-labelledby="notes-heading">
-      <h2 id="notes-heading">Study notes <span>({posts.length + studyNotes.length})</span></h2>
-      <ul>
-        {posts.map(post => <li><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{post.title}</a></li>)}
-        {studyNotes.map(note => <li><a href={`/notebook/${note.slug}/`}>{note.title}<small>{note.subject}</small></a></li>)}
-      </ul>
-    </section>
     <nav aria-label="Study resources"><a href="/study/">Study dashboard</a><a href="/resources/">Resource library</a></nav>
   </div>
 </WritingLayout>
 <script>
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('.telegram, .subjects a, #study-notes li a')) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.telegram, .subjects a')) {
     link.addEventListener('pointerdown', event => {
       if (event.pointerType === 'touch') link.dataset.pressed = '';
     });
@@ -52,10 +39,10 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 </script>
 <style>
   .notebook { max-width:64rem; margin-inline:auto; }
-  header { padding:clamp(2rem,5vw,4rem) 0 2rem; border-bottom:1px solid var(--nb-rule); }
+  header { padding:clamp(2rem,5vw,4rem) 0 2rem; }
   .eyebrow { color:#c4baa9; font:.75rem/1.5 var(--font-ui); letter-spacing:.08em; text-transform:uppercase; }
   .notebook h1 { margin:.65rem 0; font:550 clamp(2.2rem,5vw,3.75rem)/1.08 var(--font-ui); letter-spacing:-.055em; }
-  .subjects { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.65rem; margin:1.35rem 0 .85rem; }
+  .subjects { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.65rem; margin:1.35rem 0 .85rem; }
   .subjects a { display:grid; align-content:center; gap:.65rem; min-height:5.4rem; padding:.85rem 1rem; border:1px solid #37342e; border-radius:9px; background:#171613; line-height:1.3; }
   .subjects a { text-decoration:none; }
   .subjects a > span { display:flex; align-items:center; justify-content:space-between; }
@@ -74,29 +61,9 @@ Astro.response.headers.set('Cache-Control', 'no-store');
     @media(hover:hover) { .telegram:hover span { transform:translate(2px,-2px); } }
     .telegram:is(:active,[data-pressed]) span { transform:scale(.92); }
   }
-  section { display:grid; grid-template-columns:1fr 3fr; gap:2rem; padding-block:clamp(1.8rem,4vw,3rem); }
-  .notebook h2 { font:500 .85rem/1.5 var(--font-ui); }
-  h2 span { color:#aaa; font-variant-numeric:tabular-nums; }
-  ul { list-style:none; padding:0; margin:0; }
-  #study-notes li + li { border-top:1px solid #323232; }
-  #study-notes li a { display:flex; justify-content:space-between; align-items:baseline; gap:1.25rem; padding:1.25rem 0; text-decoration:none; font:510 clamp(1.15rem,2vw,1.6rem)/1.3 var(--font-ui); letter-spacing:-.035em; }
-  #study-notes li a { padding-inline:.85rem; }
-  @media (hover:hover) and (pointer:fine) {
-    #study-notes li a:hover { background:#161616; }
-  }
-  #study-notes li a:focus-visible { outline:1px solid #aaa; outline-offset:-1px; background:#161616; }
-  #study-notes li a:is(:active,[data-pressed]) { background:#242424; }
-  @media (prefers-reduced-motion:no-preference) {
-    #study-notes li a { transition:background-color 120ms ease-out; }
-    #study-notes li a:is(:active,[data-pressed]) { transition-duration:45ms; }
-  }
-  small,nav { color:var(--nb-muted); }
-  small { flex-shrink:0; font:400 .77rem/1.4 var(--font-ui); letter-spacing:0; }
   nav a { display:inline-flex; align-items:center; min-height:44px; font-size:.86rem; }
-  nav { display:flex; flex-wrap:wrap; gap:0 1.5rem; border-top:1px solid var(--nb-rule); padding-top:1rem; }
+  nav { color:var(--nb-muted); display:flex; flex-wrap:wrap; gap:0 1.5rem; border-top:1px solid var(--nb-rule); padding-top:1rem; }
   @media(max-width:700px) {
     .subjects a { padding:.75rem; }
-    section { grid-template-columns:1fr; gap:1.25rem; }
-    #study-notes li a { flex-direction:column; gap:.35rem; }
   }
 </style>
