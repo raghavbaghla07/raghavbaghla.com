@@ -12,7 +12,7 @@ const current = (href: string) => path === href ? 'page' : href !== '/' && path.
 ---
 <header class="site-header">
   <div class="header-inner">
-    <a class="signature" href="/" aria-label="Raghav Baghla, home"><JournalIcon name="feather" size={29} /><span>Raghav Baghla<span class="brand-period">.</span></span></a>
+    <a class="signature" href="/" aria-label="Raghav Baghla, home"><span>Raghav Baghla<span class="brand-period">.</span></span></a>
     <nav class="desktop-nav" aria-label="Main navigation">
       {links.map(({ label, href }) => <a href={href} aria-current={current(href)}>{label}</a>)}
     </nav>
@@ -86,8 +86,8 @@ const current = (href: string) => path === href ? 'page' : href !== '/' && path.
   .site-header { position:relative; z-index:8; border-bottom:1px solid #303030; background:#0d0d0d; }
   .header-inner { max-width:var(--site-width); padding:0 var(--site-gutter); margin:auto; min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:2rem; }
   .site-header a { min-height:44px; display:inline-flex; align-items:center; text-decoration:none; }
-  .signature { gap:.6rem; white-space:nowrap; color:#ededed; font:400 clamp(1.4rem,2vw,1.8rem)/1 var(--font-editorial); letter-spacing:-.035em; }
-  .signature svg, .brand-period { color:#c0c0c0; }
+  .signature { white-space:nowrap; color:#ededed; font:400 clamp(1.4rem,2vw,1.8rem)/1 var(--font-editorial); letter-spacing:-.035em; }
+  .brand-period { color:#c0c0c0; }
   .desktop-nav, .header-actions { display:flex; align-items:center; }
   .desktop-nav { gap:clamp(1.1rem,2.25vw,2.5rem); align-self:stretch; }
   .desktop-nav a { position:relative; font-size:.86rem; color:#b8b8b8; }
@@ -117,5 +117,5 @@ const current = (href: string) => path === href ? 'page' : href !== '/' && path.
   .search-results :global(a) { display:grid; gap:.15rem; padding:.65rem .25rem; border-bottom:1px solid #363636; text-decoration:none; }
   .search-results :global(small) { color:#b1b1b1; font-size:.75rem; }
   @media(max-width:820px){ .desktop-nav{display:none;} .mobile-menu{display:block;} .header-inner{min-height:64px;gap:.5rem;} .header-actions{gap:.3rem;} }
-  @media(max-width:420px){.site-header .letters {display:none;} .signature svg{width:24px;} }
+  @media(max-width:420px){.site-header .letters {display:none;} }
 </style>
