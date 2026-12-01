@@ -9,13 +9,30 @@ const result = await createPublicClient()?.from('rb_posts')
   .eq('article->>collection', 'learning').order('published_at', { ascending: false })
   .limit(100).abortSignal(AbortSignal.timeout(2500));
 const posts = result?.data ?? [];
+const subjects = [
+  ['Indian Polity', 'M3 9l9-5 9 5H3Zm2 11h14M7 11v6m5-6v6m5-6v6'],
+  ['History', 'M5 4h12a2 2 0 0 1 2 2v11h-9v2a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2M5 4a2 2 0 0 1 2 2v14M5 4a2 2 0 0 0-2 2v2h4m3 0h6m-6 4h6'],
+  ['Geography', 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18Z'],
+  ['Economics', 'M3 20h18M5 17v-3m5 3v-6m5 6v-4m5 4V8M3 12l6-6 5 3 6-6'],
+  ['Current Affairs', 'M6 4h15v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8h3m0-4v14a2 2 0 0 1-1 2M9 8h4v4H9zm7 0h2m-2 4h2m-9 4h9'],
+  ['Practice & Revision', 'M4 5h11M4 10h8M4 15h5m3 1 3 3 6-8'],
+];
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 <WritingLayout title="Raghav’s Notebook · Study notes and practice" description="Short study notes, worked examples and revision resources for learning alongside Raghav Baghla.">
   <div class="nb-shell notebook">
     <header>
-      <h1><span>Raghav’s</span> Notebook</h1>
-      <a class="telegram" href={notebookBotUrl}>Open in Telegram <span aria-hidden="true">↗</span></a>
+      <span class="eyebrow">Learning in public</span>
+      <h1>Raghav’s Notebook.</h1>
+      <p>Notes from my preparation journey, organised by subject for anyone studying alongside me.</p>
+      <ul class="subjects" aria-label="Notebook subjects">
+        {subjects.map(([name, path]) => <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg>{name}</li>)}
+      </ul>
+      <aside class="bot-panel" aria-labelledby="bot-heading">
+        <h2 id="bot-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 17-7-4 18-5-6-3 2v-5l9-7-11 6Z"/></svg>Raghav’s Notebook on Telegram</h2>
+        <p>Open the bot and choose a subject to browse my exam notes.</p>
+        <a class="telegram" href={notebookBotUrl}>Open Telegram bot <span aria-hidden="true">↗</span></a>
+      </aside>
     </header>
     <section id="study-notes" aria-labelledby="notes-heading">
       <h2 id="notes-heading">Study notes <span>({posts.length + studyNotes.length})</span></h2>
@@ -39,29 +56,29 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 </script>
 <style>
   .notebook { max-width:64rem; margin-inline:auto; }
-  header { display:flex; align-items:flex-end; justify-content:space-between; gap:2rem; padding:clamp(3rem,7vw,6rem) 0 clamp(2rem,4vw,3.5rem); border-bottom:1px solid #777; }
-  .notebook h1 { font:550 clamp(3.6rem,8.3vw,7rem)/1.04 var(--font-ui); letter-spacing:-.065em; }
-  h1 span { display:block; margin-bottom:.35rem; color:#aaa; font:450 clamp(1.15rem,2vw,1.6rem)/1.2 var(--font-ui); letter-spacing:-.035em; }
-  .notebook .telegram { display:inline-flex; align-items:center; justify-content:center; gap:.7rem; min-height:44px; padding:.8rem 1.4rem; border-radius:999px; background:#f1f1f1; color:#101010; font:550 .9rem/1.2 var(--font-ui); text-decoration:none; white-space:nowrap; }
-  @media (hover:hover) and (pointer:fine) {
-    .notebook .telegram:hover { background:#fff; }
-  }
-  .notebook .telegram:is(:active,[data-pressed]) { background:#d6d6d6; }
-  .telegram:focus-visible { outline:2px solid #f1f1f1; outline-offset:4px; }
-  @media (prefers-reduced-motion:no-preference) {
-    .telegram { transition:background-color 140ms ease-out, transform 120ms ease-out; }
+  header { padding:clamp(2rem,5vw,4rem) 0 2rem; border-bottom:1px solid var(--nb-rule); }
+  .eyebrow { color:#c4baa9; font:.75rem/1.5 var(--font-ui); letter-spacing:.08em; text-transform:uppercase; }
+  .notebook h1 { margin:.65rem 0; font:550 clamp(2.2rem,5vw,3.75rem)/1.08 var(--font-ui); letter-spacing:-.055em; }
+  .subjects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin:1.35rem 0 .85rem; }
+  .subjects li { display:grid; align-content:center; gap:.65rem; min-height:5.4rem; padding:.85rem 1rem; border:1px solid #37342e; border-radius:9px; background:#171613; line-height:1.3; }
+  header svg { width:1.25rem; height:1.25rem; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; color:#c8b898; }
+  .bot-panel { background:#131e25; border:1px solid #293944; border-radius:9px; padding:1rem 1.15rem .55rem; }
+  .notebook .bot-panel h2 { display:flex; align-items:center; gap:.65rem; font:550 1.06rem/1.4 var(--font-ui); letter-spacing:-.02em; }
+  .bot-panel p { margin:.5rem 0 .1rem; }
+  .bot-panel svg,.notebook .telegram { color:#90cff3; }
+  .telegram { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; text-decoration:none; font-weight:550; }
+  .telegram:is(:hover,:focus-visible) { text-decoration:underline; }
+  .telegram:is(:active,[data-pressed]) { opacity:.78; }
+  @media(prefers-reduced-motion:no-preference) {
     .telegram span { transition:transform 140ms ease-out; }
-    @media (hover:hover) and (pointer:fine) {
-      .telegram:hover span { transform:translate(2px,-2px); }
-    }
-    .telegram:is(:active,[data-pressed]) { transform:scale(.98); transition-duration:50ms; }
-    .telegram:is(:active,[data-pressed]) span { transform:none; }
+    @media(hover:hover) { .telegram:hover span { transform:translate(2px,-2px); } }
+    .telegram:is(:active,[data-pressed]) span { transform:scale(.92); }
   }
   section { display:grid; grid-template-columns:1fr 3fr; gap:2rem; padding-block:clamp(1.8rem,4vw,3rem); }
   .notebook h2 { font:500 .85rem/1.5 var(--font-ui); }
   h2 span { color:#aaa; font-variant-numeric:tabular-nums; }
   ul { list-style:none; padding:0; margin:0; }
-  li + li { border-top:1px solid #323232; }
+  #study-notes li + li { border-top:1px solid #323232; }
   li a { display:flex; justify-content:space-between; align-items:baseline; gap:1.25rem; padding:1.25rem 0; text-decoration:none; font:510 clamp(1.15rem,2vw,1.6rem)/1.3 var(--font-ui); letter-spacing:-.035em; }
   li a { padding-inline:.85rem; }
   @media (hover:hover) and (pointer:fine) {
@@ -78,7 +95,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
   nav a { display:inline-flex; align-items:center; min-height:44px; font-size:.86rem; }
   nav { display:flex; flex-wrap:wrap; gap:0 1.5rem; border-top:1px solid var(--nb-rule); padding-top:1rem; }
   @media(max-width:700px) {
-    header { flex-direction:column; align-items:flex-start; gap:1.5rem; }
+    .subjects li { padding:.75rem; }
     section { grid-template-columns:1fr; gap:1.25rem; }
     li a { flex-direction:column; gap:.35rem; }
   }
