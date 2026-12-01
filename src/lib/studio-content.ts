@@ -2,9 +2,15 @@ export type PostImage = { path: string; alt: string };
 import type { ArticleContent } from './article';
 export type DraftInput = { title: string; body: string; images: PostImage[]; article?: ArticleContent | null };
 export type Draft = DraftInput & { id: string; revision: number; created_at: string; updated_at: string };
-export type PublishedPost = DraftInput & { id: string; slug: string; published_at: string; updated_at: string; email_topic?: 'afterthoughts' | null };
+export type PublishedPost = DraftInput & { id: string; slug: string; afterthoughts_issue?: number | null; published_at: string; updated_at: string; email_topic?: 'afterthoughts' | null };
 
 export const firstAfterthoughtsSlug = 'the-afterthoughts-01-4d562e90-3987-4b0d-a54b-ca2e172bf6d2';
+
+export function afterthoughtsIssue(post: PublishedPost): string | undefined {
+  if (post.article?.collection) return undefined;
+  const issue = post.afterthoughts_issue ?? (post.slug === firstAfterthoughtsSlug ? 1 : undefined);
+  return issue === undefined ? undefined : String(issue).padStart(3, '0');
+}
 
 export function displayPostSummary(slug: string, summary?: string | null): string {
   return summary?.trim() || (slug === firstAfterthoughtsSlug

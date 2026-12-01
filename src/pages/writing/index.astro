@@ -1,10 +1,9 @@
 ---
 import EmailSubscription from "../../components/EmailSubscription.astro";
 import SavedWriting from '../../components/SavedWriting.astro';
-import { afterthoughtsIssues } from '../../lib/afterthoughts-issues';
 import WritingLayout from '../../layouts/WritingLayout.astro';
 import { createPublicClient } from '../../lib/supabase';
-import { displayPostSummary, displayPostTitle, excerpt } from '../../lib/studio-content';
+import { afterthoughtsIssue, displayPostSummary, displayPostTitle, excerpt } from '../../lib/studio-content';
 import type { PublishedPost } from '../../lib/studio-content';
 import { normalizeArticle,articleStats } from '../../lib/article';
 const client = createPublicClient();
@@ -28,7 +27,6 @@ if (page && client) {
     }
   } catch { unavailable = true; }
 } else if (!client) unavailable = true;
-const issues = client ? await afterthoughtsIssues(client, posts) : new Map<string,string>();
 const missing = !page || (!unavailable && page > 1 && !posts.length);
 if (unavailable) Astro.response.status = 503;
 if (missing) Astro.response.status = 404;
@@ -43,11 +41,12 @@ Astro.response.headers.set('Cache-Control','no-store');
   <div class="collection-heading"><h2 id="all-writing" tabindex="-1">All writing</h2><span>{!missing && !unavailable ? `${count} ${count === 1 ? 'article' : 'articles'}` : 'By Raghav Baghla'}</span></div>
   <div class="posts">
     {missing ? <div class="journal-empty"><p>This page is outside the archive. <a href="/writing/">Return to the latest writing.</a></p></div> : unavailable ? <div class="journal-empty"><p>The archive is temporarily unavailable. You can still read <a href="https://www.linkedin.com/posts/raghavbaghla07_puranepaap-activity-7494046707270475776-0pHc">my piece about studying at night on LinkedIn</a>.</p></div> : !posts.length ? <div class="journal-empty"><p>No essays published yet.</p></div> : posts.map(post => {
+      const issue = afterthoughtsIssue(post);
       const article = normalizeArticle(post.article,post.body,post.images);
       return <article class:list={['post-card', {'with-cover': Boolean(article.cover)}]}>
         <div class="post-copy">
           <div class="post-meta"><time datetime={post.published_at}>{new Date(post.published_at).toLocaleDateString('en-IN', {day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})}</time><span aria-hidden="true">·</span><span>{Math.max(1,articleStats(post.body).minutes)} min read</span></div>
-          {issues.has(post.slug) && <p class="issue-label">The Afterthoughts · {issues.get(post.slug)}</p>}
+          {issue && <p class="issue-label">The Afterthoughts · {issue}</p>}
           <h2><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{displayPostTitle(post)}</a></h2>
           <p class="post-excerpt">{displayPostSummary(post.slug, article.summary) || excerpt(post.body)}</p>
           <div class="post-bottom"><span class="read-label" aria-hidden="true">Read article</span>{!!article.tags.length && <div class="post-topics" aria-label="Article topics">{article.tags.slice(0,2).map(tag => <span>{tag}</span>)}</div>}</div>
