@@ -3,7 +3,7 @@ import EmailSubscription from "../../components/EmailSubscription.astro";
 import SavedWriting from '../../components/SavedWriting.astro';
 import WritingLayout from '../../layouts/WritingLayout.astro';
 import { createPublicClient } from '../../lib/supabase';
-import { displayPostTitle, excerpt } from '../../lib/studio-content';
+import { afterthoughtsIssue, displayPostSummary, displayPostTitle, excerpt } from '../../lib/studio-content';
 import type { PublishedPost } from '../../lib/studio-content';
 import { normalizeArticle,articleStats } from '../../lib/article';
 const client = createPublicClient();
@@ -45,8 +45,9 @@ Astro.response.headers.set('Cache-Control','no-store');
       return <article class:list={['post-card', {'with-cover': Boolean(article.cover)}]}>
         <div class="post-copy">
           <div class="post-meta"><time datetime={post.published_at}>{new Date(post.published_at).toLocaleDateString('en-IN', {day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})}</time><span aria-hidden="true">·</span><span>{Math.max(1,articleStats(post.body).minutes)} min read</span></div>
+          <p class="issue-label" hidden={!afterthoughtsIssue(post.slug)}>The Afterthoughts · {afterthoughtsIssue(post.slug)}</p>
           <h2><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{displayPostTitle(post)}</a></h2>
-          <p class="post-excerpt">{article.summary || excerpt(post.body)}</p>
+          <p class="post-excerpt">{displayPostSummary(post.slug, article.summary) || excerpt(post.body)}</p>
           <div class="post-bottom"><span class="read-label" aria-hidden="true">Read article</span>{!!article.tags.length && <div class="post-topics" aria-label="Article topics">{article.tags.slice(0,2).map(tag => <span>{tag}</span>)}</div>}</div>
         </div>
         {article.cover && <img class="post-cover" src={`/media/${article.cover}`} alt={post.images.find(image => image.path === article.cover)?.alt || ''} loading="lazy" />}
@@ -62,6 +63,7 @@ Astro.response.headers.set('Cache-Control','no-store');
   <div id="follow"><EmailSubscription /></div>
 </WritingLayout>
 <style>
+  .issue-label { margin:.8rem 0 .35rem; font-size:.75rem; letter-spacing:.12em; text-transform:uppercase; color:#bfbfbf; }
   .journal-intro { padding:clamp(3rem,8vw,6.5rem) 0 clamp(2.5rem,5vw,4rem); }
   h1 { margin:0; max-width:18ch; font:400 clamp(3rem,8vw,6.25rem)/1 var(--font-editorial); letter-spacing:-.035em; }
   h1 span { color:#bfbfbf; }

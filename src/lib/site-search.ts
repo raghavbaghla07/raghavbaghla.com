@@ -1,6 +1,6 @@
 import { directory, type DirectoryEntry } from './site-directory';
 import { createPublicClient } from './supabase';
-import { displayPostTitle } from './studio-content';
+import { displayPostSummary, displayPostTitle } from './studio-content';
 
 type PublicationIndex = {entries:DirectoryEntry[]; available:boolean};
 let cached: {value:PublicationIndex; expires:number} | undefined;
@@ -20,7 +20,7 @@ async function publishedEntries(): Promise<PublicationIndex> {
     for (const post of data) {
       const tags = Array.isArray(post.tags) ? post.tags.filter((tag): tag is string => typeof tag === 'string') : [];
       const section = post.collection === 'learning' ? 'Raghav’s Notebook' : post.collection === 'products' ? 'Things I Use' : tags.includes('Books') ? 'The Bookshelf' : 'The Afterthoughts';
-      entries.push({href:'/writing/' + encodeURIComponent(post.slug) + '/', title:displayPostTitle(post), section, summary:String(post.summary || ''), keywords:[post.title, ...tags].join(' ')});
+      entries.push({href:'/writing/' + encodeURIComponent(post.slug) + '/', title:displayPostTitle(post), section, summary:displayPostSummary(post.slug, post.summary), keywords:[post.title, ...tags].join(' ')});
     }
     if (data.length < size) break;
   }

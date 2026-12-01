@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { createPublicClient } from '../lib/supabase';
-import { displayPostTitle, excerpt, postCollectionLabel } from '../lib/studio-content';
+import { displayPostSummary, displayPostTitle, excerpt, postCollectionLabel } from '../lib/studio-content';
 import { xmlText } from '../lib/xml-text';
 
 export const GET: APIRoute = async ({ site }) => {
@@ -17,7 +17,7 @@ export const GET: APIRoute = async ({ site }) => {
   const archive = new URL('/writing/', site).href;
   const items = data.map(post => {
     const url = xmlText(new URL(`/writing/${encodeURIComponent(post.slug)}/`, site).href);
-    return `<item><title>${xmlText(displayPostTitle(post))}</title><link>${url}</link><guid>${url}</guid><category>${xmlText(postCollectionLabel(post.collection))}</category><pubDate>${new Date(post.published_at).toUTCString()}</pubDate><description>${xmlText(post.summary?.trim() || excerpt(post.body))}</description></item>`;
+    return `<item><title>${xmlText(displayPostTitle(post))}</title><link>${url}</link><guid>${url}</guid><category>${xmlText(postCollectionLabel(post.collection))}</category><pubDate>${new Date(post.published_at).toUTCString()}</pubDate><description>${xmlText(displayPostSummary(post.slug, post.summary) || excerpt(post.body))}</description></item>`;
   });
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>

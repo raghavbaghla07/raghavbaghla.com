@@ -4,9 +4,21 @@ export type DraftInput = { title: string; body: string; images: PostImage[]; art
 export type Draft = DraftInput & { id: string; revision: number; created_at: string; updated_at: string };
 export type PublishedPost = DraftInput & { id: string; slug: string; published_at: string; updated_at: string; email_topic?: 'afterthoughts' | null };
 
+const firstAfterthoughtsSlug = 'the-afterthoughts-01-4d562e90-3987-4b0d-a54b-ca2e172bf6d2';
+
+export function afterthoughtsIssue(slug: string) {
+  return slug === firstAfterthoughtsSlug ? '001' : undefined;
+}
+
+export function displayPostSummary(slug: string, summary?: string | null): string {
+  return summary?.trim() || (slug === firstAfterthoughtsSlug
+    ? "Why consistency matters more than following someone else's ideal study routine."
+    : '');
+}
+
 export function displayPostTitle(post: Pick<PublishedPost, 'title' | 'slug'>): string {
-  if (post.slug === 'the-afterthoughts-01-4d562e90-3987-4b0d-a54b-ca2e172bf6d2' && post.title === 'The Afterthoughts - 01') {
-    return 'Do I really need to wake up early to study?';
+  if (post.slug === firstAfterthoughtsSlug && post.title === 'The Afterthoughts - 01') {
+    return 'Stop Forcing Yourself to Be a Morning Person.';
   }
   return post.title;
 }

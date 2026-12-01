@@ -1,6 +1,6 @@
 ---
 import EmailSubscription from "./EmailSubscription.astro";
-import { displayPostTitle, postCollectionLabel, type PublishedPost } from '../lib/studio-content';
+import { afterthoughtsIssue, displayPostSummary, displayPostTitle, postCollectionLabel, type PublishedPost } from '../lib/studio-content';
 import ArticleEngagement from './ArticleEngagement.astro';
 import ArticleReader from './ArticleReader.astro';
 import { renderArticle, articleStats } from '../lib/article';
@@ -8,6 +8,8 @@ import type { ArticleContent } from '../lib/article';
 interface Props { post: PublishedPost; article: ArticleContent; related: { href: string; title: string }[] }
 const { post, article, related } = Astro.props;
 const title = displayPostTitle(post);
+const issue = afterthoughtsIssue(post.slug);
+const subtitle = displayPostSummary(post.slug, article.summary);
 const collectionUrl = article.collection === 'products' ? '/uses/' : article.collection === 'learning' ? '/notebook/' : '/writing/';
 const furtherReading = related.length ? related : (article.collection === 'products' ? [
   { href: '/uses/', title: 'Browse Things I Use' }, { href: '/projects/', title: 'Explore the workshop' },
@@ -19,9 +21,9 @@ const date = new Date(post.published_at).toLocaleDateString('en-IN', { day:'nume
 <article class="published-article" data-read-post={post.id}>
   <header class="article-masthead">
     <a class="journal-back" href="/writing/">All writing</a>
-    <p class="article-kicker"><a href={collectionUrl}>{postCollectionLabel(article.collection)}</a>{title !== post.title && ' · 001'}</p>
+    <p class="article-kicker"><a href={collectionUrl}>{postCollectionLabel(article.collection)}</a>{issue && ' · ' + issue}</p>
     <h1>{title}</h1>
-    {article.summary && <p class="article-deck">{article.summary}</p>}
+    {subtitle && <p class="article-deck">{subtitle}</p>}
     <div class="article-byline">
       <div class="article-author"><span class="author-monogram" aria-hidden="true">RB</span><div><span class="author-name">Written by <a href="/about/" rel="author">Raghav Baghla</a></span><time datetime={post.published_at}>{date}</time></div></div>
       <span class="article-duration">{Math.max(1, articleStats(post.body).minutes)} min read</span>

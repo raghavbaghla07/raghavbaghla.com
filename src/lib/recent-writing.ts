@@ -1,5 +1,5 @@
 import { createPublicClient } from './supabase';
-import { displayPostTitle, excerpt } from './studio-content';
+import { displayPostSummary, displayPostTitle, excerpt } from './studio-content';
 
 export async function recentWriting() {
   const client = createPublicClient();
@@ -16,7 +16,7 @@ export async function recentWriting() {
   return data.map(post => ({
     href: `/writing/${encodeURIComponent(post.slug)}/`,
     title: displayPostTitle({ slug: post.slug, title: post.title }),
-    summary: excerpt(post.summary?.trim() || post.body, 120),
+    summary: excerpt(displayPostSummary(post.slug, post.summary) || post.body, 120),
     publishedAt: String(post.published_at),
   }));
 }
