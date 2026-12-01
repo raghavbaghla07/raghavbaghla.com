@@ -1,9 +1,10 @@
 ---
 import EmailSubscription from "../../components/EmailSubscription.astro";
 import SavedWriting from '../../components/SavedWriting.astro';
+import { afterthoughtsIssues } from '../../lib/afterthoughts-issues';
 import WritingLayout from '../../layouts/WritingLayout.astro';
 import { createPublicClient } from '../../lib/supabase';
-import { afterthoughtsIssue, displayPostSummary, displayPostTitle, excerpt } from '../../lib/studio-content';
+import { displayPostSummary, displayPostTitle, excerpt } from '../../lib/studio-content';
 import type { PublishedPost } from '../../lib/studio-content';
 import { normalizeArticle,articleStats } from '../../lib/article';
 const client = createPublicClient();
@@ -27,6 +28,7 @@ if (page && client) {
     }
   } catch { unavailable = true; }
 } else if (!client) unavailable = true;
+const issues = client ? await afterthoughtsIssues(client, posts) : new Map<string,string>();
 const missing = !page || (!unavailable && page > 1 && !posts.length);
 if (unavailable) Astro.response.status = 503;
 if (missing) Astro.response.status = 404;
@@ -45,7 +47,7 @@ Astro.response.headers.set('Cache-Control','no-store');
       return <article class:list={['post-card', {'with-cover': Boolean(article.cover)}]}>
         <div class="post-copy">
           <div class="post-meta"><time datetime={post.published_at}>{new Date(post.published_at).toLocaleDateString('en-IN', {day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})}</time><span aria-hidden="true">·</span><span>{Math.max(1,articleStats(post.body).minutes)} min read</span></div>
-          <p class="issue-label" hidden={!afterthoughtsIssue(post.slug)}>The Afterthoughts · {afterthoughtsIssue(post.slug)}</p>
+          {issues.has(post.slug) && <p class="issue-label">The Afterthoughts · {issues.get(post.slug)}</p>}
           <h2><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{displayPostTitle(post)}</a></h2>
           <p class="post-excerpt">{displayPostSummary(post.slug, article.summary) || excerpt(post.body)}</p>
           <div class="post-bottom"><span class="read-label" aria-hidden="true">Read article</span>{!!article.tags.length && <div class="post-topics" aria-label="Article topics">{article.tags.slice(0,2).map(tag => <span>{tag}</span>)}</div>}</div>

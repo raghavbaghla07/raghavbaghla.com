@@ -4,11 +4,7 @@ export type DraftInput = { title: string; body: string; images: PostImage[]; art
 export type Draft = DraftInput & { id: string; revision: number; created_at: string; updated_at: string };
 export type PublishedPost = DraftInput & { id: string; slug: string; published_at: string; updated_at: string; email_topic?: 'afterthoughts' | null };
 
-const firstAfterthoughtsSlug = 'the-afterthoughts-01-4d562e90-3987-4b0d-a54b-ca2e172bf6d2';
-
-export function afterthoughtsIssue(slug: string) {
-  return slug === firstAfterthoughtsSlug ? '001' : undefined;
-}
+export const firstAfterthoughtsSlug = 'the-afterthoughts-01-4d562e90-3987-4b0d-a54b-ca2e172bf6d2';
 
 export function displayPostSummary(slug: string, summary?: string | null): string {
   return summary?.trim() || (slug === firstAfterthoughtsSlug

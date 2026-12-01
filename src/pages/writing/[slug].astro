@@ -1,4 +1,5 @@
 ---
+import { afterthoughtsIssues } from '../../lib/afterthoughts-issues';
 import WritingLayout from '../../layouts/WritingLayout.astro';
 import PublishedArticle from '../../components/PublishedArticle.astro';
 import { createPublicClient } from '../../lib/supabase';
@@ -19,6 +20,7 @@ if (client) {
 Astro.response.status = unavailable ? 503 : post ? 200 : 404;
 Astro.response.headers.set('Cache-Control','no-store');
 const article = post ? normalizeArticle(post.article,post.body,post.images) : null;
+const issues = post && client ? await afterthoughtsIssues(client, [post]) : undefined;
 if (post && article && client) {
   // Optional suggestions must never prevent the requested article from rendering.
   const query = client.from('rb_posts').select('slug,title,tags:article->tags')
@@ -33,6 +35,6 @@ if (post && article && client) {
 }
 ---
 <WritingLayout title={post ? `${displayPostTitle(post)} · Raghav Baghla` : 'Writing · Raghav Baghla'} description={post ? displayPostSummary(post.slug, article?.summary) || excerpt(post.body) : undefined} article={Boolean(post)} image={article?.cover ? `/media/${article.cover}` : post ? `/cards/${encodeURIComponent(post.slug)}.png` : undefined} publishedAt={post?.published_at}>
-  {post && article ? <PublishedArticle post={post} article={article} related={related} /> : <section class="missing-post"><p class="eyebrow">Writing</p><h1>{unavailable ? 'Back in a little while.' : 'This thought isn’t here.'}</h1><p class="muted">{unavailable ? 'Writing is temporarily unavailable. Please try again shortly.' : 'This post may have been unpublished, or the link may be incorrect.'}</p><a href="/writing/">All writing</a></section>}
+  {post && article ? <PublishedArticle issue={issues?.get(post.slug)} post={post} article={article} related={related} /> : <section class="missing-post"><p class="eyebrow">Writing</p><h1>{unavailable ? 'Back in a little while.' : 'This thought isn’t here.'}</h1><p class="muted">{unavailable ? 'Writing is temporarily unavailable. Please try again shortly.' : 'This post may have been unpublished, or the link may be incorrect.'}</p><a href="/writing/">All writing</a></section>}
 </WritingLayout>
 <style>.missing-post { max-width:760px; margin:80px auto 100px; } .missing-post a { display:inline-flex; align-items:center; min-height:44px; margin-top:24px; }</style>
