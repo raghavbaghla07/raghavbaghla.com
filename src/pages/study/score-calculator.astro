@@ -1,0 +1,54 @@
+---
+import WritingLayout from '../../layouts/WritingLayout.astro';
+import '../../styles/notebook.css';
+
+const params = Astro.url.searchParams;
+const attempted = ['correct','incorrect','award','penalty'].some(key => params.has(key));
+const correct = params.get('correct') ?? '';
+const incorrect = params.get('incorrect') ?? '';
+const award = params.get('award') ?? '1';
+const penalty = params.get('penalty') ?? '0.25';
+function marks(value: string) {
+  if (!/^\s*(?:\d+(?:\.\d+)?|\.\d+)(?:\s*\/\s*\d+)?\s*$/.test(value)) return NaN;
+  const [top, bottom = '1'] = value.split('/');
+  return Number(top) / Number(bottom);
+}
+const perCorrect = marks(award), perIncorrect = marks(penalty);
+const validCount = (v: string) => /^\d+$/.test(v) && Number(v) <= 1_000_000;
+const validMarks = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1_000_000;
+const valid = validCount(correct) && validCount(incorrect) && validMarks(perCorrect) && perCorrect > 0 && validMarks(perIncorrect);
+const earned = Number(correct) * perCorrect, deducted = Number(incorrect) * perIncorrect;
+const number = new Intl.NumberFormat('en-IN', {maximumFractionDigits:3});
+---
+<WritingLayout title="Negative marking calculator · Raghav’s Notebook" description="Calculate the score on a practice test from your correct answers, incorrect answers and marking scheme. Supports fractional penalties.">
+  <div class="nb-shell calculator">
+    <a class="nb-return" href="/study/">Study dashboard</a>
+    <header class="nb-hero"><span class="nb-label">Practice tool</span><h1>Negative marking calculator.</h1><p>Enter the marks awarded and deducted for each question on your paper. Leave unanswered questions out of both counts.</p></header>
+    <form method="get" action="/study/score-calculator/#result">
+      <label>Correct answers<input name="correct" type="number" min="0" max="1000000" step="1" required value={correct} placeholder="0" /></label>
+      <label>Incorrect answers<input name="incorrect" type="number" min="0" max="1000000" step="1" required value={incorrect} placeholder="0" /></label>
+      <label>Marks per correct answer<input name="award" required maxlength="20" value={award} /></label>
+      <label>Penalty per incorrect answer<input name="penalty" required maxlength="20" value={penalty} aria-describedby="penalty-help" /></label>
+      <p id="penalty-help">Use a decimal or a fraction. If a correct answer earns 2 marks and a mistake costs one third of that, enter 2/3 for the penalty.</p>
+      <button class="nb-button" type="submit">Calculate score</button>
+    </form>
+    <section id="result" aria-label="Score">
+      {attempted && (valid ? <><h2>{number.format(earned - deducted)} marks</h2><p>{number.format(earned)} earned − {number.format(deducted)} deducted. Scores are shown to three decimal places where needed.</p></> :
+        <p role="alert">Use whole answer counts from 0 to 1,000,000. Enter positive marks per correct answer and a penalty of zero or more. A fraction needs a nonzero denominator.</p>)}
+    </section>
+    <a class="nb-link" href="/resources/">Open the revision tracker and worksheets</a>
+  </div>
+</WritingLayout>
+<style>
+  .calculator { max-width:800px; margin-inline:auto; }
+  .calculator .nb-hero { padding:2rem 0; }
+  .calculator h1 { font-size:clamp(2.65rem,6vw,4.5rem); }
+  form { padding:clamp(1.2rem,4vw,2rem); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem; border-block:1px solid var(--nb-rule); background:var(--nb-surface); }
+  label { display:grid; align-content:start; gap:.5rem; font-size:.9rem; }
+  form p,button { grid-column:1/-1; }
+  form p { margin:0; font-size:.875rem; }
+  button { justify-self:start; }
+  #result:not(:empty) { border-left:2px solid var(--accent-ink); padding:.8rem 1.2rem; margin:1.5rem 0; }
+  #result p:first-child { margin-top:0; }
+  @media(max-width:520px) { form { grid-template-columns:1fr; } }
+</style>

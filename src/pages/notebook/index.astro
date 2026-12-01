@@ -1,0 +1,85 @@
+---
+import WritingLayout from '../../layouts/WritingLayout.astro';
+import { notebookBotUrl, studyNotes } from '../../lib/notebook';
+import { createPublicClient } from '../../lib/supabase';
+import '../../styles/notebook.css';
+
+const result = await createPublicClient()?.from('rb_posts')
+  .select('slug,title')
+  .eq('article->>collection', 'learning').order('published_at', { ascending: false })
+  .limit(100).abortSignal(AbortSignal.timeout(2500));
+const posts = result?.data ?? [];
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+<WritingLayout title="Raghav’s Notebook · Study notes and practice" description="Short study notes, worked examples and revision resources for learning alongside Raghav Baghla.">
+  <div class="nb-shell notebook">
+    <header>
+      <h1><span>Raghav’s</span> Notebook</h1>
+      <a class="telegram" href={notebookBotUrl}>Open in Telegram <span aria-hidden="true">↗</span></a>
+    </header>
+    <section id="study-notes" aria-labelledby="notes-heading">
+      <h2 id="notes-heading">Study notes <span>({posts.length + studyNotes.length})</span></h2>
+      <ul>
+        {posts.map(post => <li><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{post.title}</a></li>)}
+        {studyNotes.map(note => <li><a href={`/notebook/${note.slug}/`}>{note.title}<small>{note.subject}</small></a></li>)}
+      </ul>
+    </section>
+    <nav aria-label="Study resources"><a href="/study/">Study dashboard</a><a href="/resources/">Resource library</a></nav>
+  </div>
+</WritingLayout>
+<script>
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.telegram, #study-notes li a')) {
+    link.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch') link.dataset.pressed = '';
+    });
+    for (const event of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture', 'blur']) {
+      link.addEventListener(event, () => delete link.dataset.pressed);
+    }
+  }
+</script>
+<style>
+  .notebook { max-width:64rem; margin-inline:auto; }
+  header { display:flex; align-items:flex-end; justify-content:space-between; gap:2rem; padding:clamp(3rem,7vw,6rem) 0 clamp(2rem,4vw,3.5rem); border-bottom:1px solid #777; }
+  .notebook h1 { font:550 clamp(3.6rem,8.3vw,7rem)/1.04 var(--font-ui); letter-spacing:-.065em; }
+  h1 span { display:block; margin-bottom:.35rem; color:#aaa; font:450 clamp(1.15rem,2vw,1.6rem)/1.2 var(--font-ui); letter-spacing:-.035em; }
+  .notebook .telegram { display:inline-flex; align-items:center; justify-content:center; gap:.7rem; min-height:44px; padding:.8rem 1.4rem; border-radius:999px; background:#f1f1f1; color:#101010; font:550 .9rem/1.2 var(--font-ui); text-decoration:none; white-space:nowrap; }
+  @media (hover:hover) and (pointer:fine) {
+    .notebook .telegram:hover { background:#fff; }
+  }
+  .notebook .telegram:is(:active,[data-pressed]) { background:#d6d6d6; }
+  .telegram:focus-visible { outline:2px solid #f1f1f1; outline-offset:4px; }
+  @media (prefers-reduced-motion:no-preference) {
+    .telegram { transition:background-color 140ms ease-out, transform 120ms ease-out; }
+    .telegram span { transition:transform 140ms ease-out; }
+    @media (hover:hover) and (pointer:fine) {
+      .telegram:hover span { transform:translate(2px,-2px); }
+    }
+    .telegram:is(:active,[data-pressed]) { transform:scale(.98); transition-duration:50ms; }
+    .telegram:is(:active,[data-pressed]) span { transform:none; }
+  }
+  section { display:grid; grid-template-columns:1fr 3fr; gap:2rem; padding-block:clamp(1.8rem,4vw,3rem); }
+  .notebook h2 { font:500 .85rem/1.5 var(--font-ui); }
+  h2 span { color:#aaa; font-variant-numeric:tabular-nums; }
+  ul { list-style:none; padding:0; margin:0; }
+  li + li { border-top:1px solid #323232; }
+  li a { display:flex; justify-content:space-between; align-items:baseline; gap:1.25rem; padding:1.25rem 0; text-decoration:none; font:510 clamp(1.15rem,2vw,1.6rem)/1.3 var(--font-ui); letter-spacing:-.035em; }
+  li a { padding-inline:.85rem; }
+  @media (hover:hover) and (pointer:fine) {
+    li a:hover { background:#161616; }
+  }
+  li a:focus-visible { outline:1px solid #aaa; outline-offset:-1px; background:#161616; }
+  li a:is(:active,[data-pressed]) { background:#242424; }
+  @media (prefers-reduced-motion:no-preference) {
+    li a { transition:background-color 120ms ease-out; }
+    li a:is(:active,[data-pressed]) { transition-duration:45ms; }
+  }
+  small,nav { color:var(--nb-muted); }
+  small { flex-shrink:0; font:400 .77rem/1.4 var(--font-ui); letter-spacing:0; }
+  nav a { display:inline-flex; align-items:center; min-height:44px; font-size:.86rem; }
+  nav { display:flex; flex-wrap:wrap; gap:0 1.5rem; border-top:1px solid var(--nb-rule); padding-top:1rem; }
+  @media(max-width:700px) {
+    header { flex-direction:column; align-items:flex-start; gap:1.5rem; }
+    section { grid-template-columns:1fr; gap:1.25rem; }
+    li a { flex-direction:column; gap:.35rem; }
+  }
+</style>

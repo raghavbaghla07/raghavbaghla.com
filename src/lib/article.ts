@@ -7,7 +7,7 @@ export type ArticleNode = {
   marks?: { type: string; attrs?: Record<string, unknown> }[];
   content?: ArticleNode[];
 };
-export type ArticleContent = { version: 1; doc: ArticleNode; summary: string; tags: string[]; cover: string | null };
+export type ArticleContent = { version: 1; doc: ArticleNode; summary: string; tags: string[]; cover: string | null; collection?: 'products' | 'learning'; affiliateUrl?: string };
 
 const MAX_TEXT = 100_000;
 const MAX_NODES = 10_000;
@@ -121,7 +121,9 @@ export function normalizeArticle(value: unknown, body: string, images: PostImage
     }
     const doc: ArticleNode = { type: 'doc', content: Array.isArray(value.doc.content) ? value.doc.content.slice(0, MAX_NODES).map(child => node(child, 'doc', 1)).filter((child): child is ArticleNode => child !== null) : [] };
     const tags = Array.isArray(value.tags) ? [...new Set(value.tags.slice(0, 100).map(tag => clipped(tag, 40).trim()).filter(Boolean))].slice(0, 8) : [];
-    return { version: 1, doc, summary: clipped(value.summary, 320).trim(), tags, cover: typeof value.cover === 'string' && paths.has(value.cover) ? value.cover : null };
+    const collection = value.collection;
+    const affiliateUrl = collection === 'products' && typeof value.affiliateUrl === 'string' && /^https:\/\//i.test(value.affiliateUrl) ? safeLink(value.affiliateUrl) : null;
+    return { version: 1, doc, ...(collection === 'products' || collection === 'learning' ? { collection } : {}), ...(affiliateUrl ? { affiliateUrl } : {}), summary: clipped(value.summary, 320).trim(), tags, cover: typeof value.cover === 'string' && paths.has(value.cover) ? value.cover : null };
   } catch { return fallback(); }
 }
 

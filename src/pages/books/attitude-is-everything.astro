@@ -1,0 +1,31 @@
+---
+import WritingLayout from '../../layouts/WritingLayout.astro';
+const source = 'https://in.linkedin.com/in/ayushkarnwal#:~:text=Yesterday%2C%20I%20was%20on%20my%20way%20back%20to%20my%20city%20from%20Chandigarh';
+---
+<WritingLayout title="The man in the next seat · Raghav Baghla" description="A book note on Jeff Keller’s Attitude Is Everything and the stranger who asked about it on a bus home from Chandigarh." article={true}>
+  <article class="reflection">
+    <header>
+      <a class="section-link" href="/books/">The Bookshelf</a>
+      <h1>The man in the next seat<span>.</span></h1>
+      <p class="book"><cite>Attitude Is Everything</cite> by Jeff Keller</p>
+      <p class="byline">A reading note by Raghav Baghla</p>
+    </header>
+    <div class="story">
+      <p>On the bus home from Chandigarh, the man beside me wanted to know what I was reading. Was there a Hindi version? A few minutes later he was listening to the audiobook on his phone.</p>
+      <p>When the curtains closed, he noticed I’d lost the light on my page. He opened the curtain for me, then turned his volume down so I could carry on reading. I still remember that little exchange.</p>
+    </div>
+    <footer><a href={source}>My account in LinkedIn’s activity feed</a><a href="/books/">More reading notes</a></footer>
+  </article>
+</WritingLayout>
+<style>
+  .reflection { max-width:46rem; margin:0 auto; padding:clamp(2.5rem,7vw,6rem) 0 clamp(2rem,6vw,5rem); }
+  .section-link,.byline,footer { font-size:.87rem; color:var(--accent-ink); }
+  h1 { font:400 clamp(3rem,7vw,5.6rem)/.99 var(--font-editorial); letter-spacing:-.035em; margin:1.6rem 0 1.25rem; }
+  h1 span { color:var(--accent-ink); }
+  .book { margin:0; font:400 1.3rem/1.5 var(--font-editorial); color:#cecece; }
+  .byline { margin:.6rem 0 0; color:#b3b3b3; }
+  .story { margin:clamp(2rem,5vw,3.5rem) 0 1.5rem; padding:1.2rem 0; border-block:1px solid #484848; }
+  .story p { font:400 clamp(1.2rem,2.25vw,1.52rem)/1.75 var(--font-editorial); color:#dedede; }
+  footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.2rem 1.75rem; }
+  footer a { display:inline-flex; align-items:center; min-height:44px; }
+</style>

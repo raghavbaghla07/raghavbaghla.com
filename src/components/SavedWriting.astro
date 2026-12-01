@@ -1,0 +1,47 @@
+<details class="saved-writing" data-saved-writing hidden>
+  <summary>Saved for later <span></span></summary>
+  <ul aria-label="Saved articles"></ul>
+</details>
+<script>
+  import { savedWriting, toggleSavedWriting } from '../lib/reading-list';
+  const panel = document.querySelector<HTMLDetailsElement>('[data-saved-writing]');
+  if (panel) {
+    const list = panel.querySelector('ul')!;
+    function refresh() {
+      const articles = savedWriting();
+      panel!.hidden = !articles.length;
+      panel!.querySelector('summary span')!.textContent = `(${articles.length})`;
+      list.replaceChildren(...articles.map(article => {
+        const row = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = `/writing/${encodeURIComponent(article.slug)}/`;
+        link.textContent = article.title;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', `Remove ${article.title} from saved articles`);
+        remove.addEventListener('click', () => {
+          try {
+            toggleSavedWriting(article);
+            refresh();
+            const next = panel!.hidden ? document.querySelector<HTMLElement>('#all-writing') : panel!.querySelector('summary');
+            next?.focus();
+          } catch { remove.textContent = 'Storage unavailable'; }
+        });
+        row.append(link, remove);
+        return row;
+      }));
+    }
+    refresh();
+    window.addEventListener('storage', refresh);
+    window.addEventListener('pageshow', refresh);
+  }
+</script>
+<style>
+  .saved-writing { border-top:1px solid #474747; padding: .55rem 0; }
+  summary { cursor:pointer; color:#bfbfbf; padding:.7rem 0; font-size:.9rem; }
+  ul { list-style:none; padding:0; }
+  ul :global(li) { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.55rem 0; }
+  ul :global(a) { overflow-wrap:anywhere; line-height:1.6; }
+  ul :global(button) { color:#bababa; background:none; border:0; text-decoration:underline; cursor:pointer; font:inherit; font-size:.875rem; padding:.6rem; }
+</style>

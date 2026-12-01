@@ -1,0 +1,61 @@
+---
+import WritingLayout from '../layouts/WritingLayout.astro';
+import { createPublicClient } from '../lib/supabase';
+import { excerpt, type PublishedPost } from '../lib/studio-content';
+
+const client = createPublicClient();
+const sections = [
+  { key: 'learning', title: 'Raghav’s Notebook', intro: 'The notes I’m making as I prepare for a government exam.' },
+  { key: 'products', title: 'Things I use', intro: 'What I bought, how it held up, and whether I’d buy it again.' },
+] as const;
+const collections = await Promise.all(sections.map(async section => {
+  const result = await client?.from('rb_posts').select('slug,title,body,article,published_at,images')
+    .eq('article->>collection', section.key).order('published_at', {ascending:false}).limit(100);
+  return { ...section, unavailable: !result || !!result.error, posts: (result?.data ?? []) as PublishedPost[] };
+}));
+Astro.response.headers.set('Cache-Control','no-store');
+---
+<WritingLayout title="Field notes · Raghav Baghla" description="Stories about the things I use and notes on what I’m learning.">
+  <header class="mast"><h1>Field notes<span>.</span></h1><nav aria-label="On this page">{sections.map(section => <a href={`#${section.key}`}>{section.title}</a>)}</nav></header>
+  {collections.map(section => <section class="collection" id={section.key}>
+    <header><h2>{section.title}</h2><p>{section.intro}</p></header>
+    <div class="entries">
+      {section.key === 'learning' && <>
+        <aside class="notebook">
+          <h3>My study notes</h3><p>Choose a subject in the Telegram bot to browse my notes.</p>
+          <a href="https://t.me/RaghavNotebookBot">Open notebook on Telegram ↗</a>
+        </aside>
+        <article class="entry resource">
+          <div><h3><a href="/fieldnotes/revision-sheet/">Revision sheet</a></h3><p>A printable page for testing what you remember about one topic.</p></div>
+        </article>
+      </>}
+      {section.unavailable ? <p>Stories are temporarily unavailable. Please try again shortly.</p> :
+        !section.posts.length && section.key === 'products' ? <p>No product stories published yet.</p> :
+        section.posts.map(post => <article class="entry">
+          <div><time datetime={post.published_at}>{new Date(post.published_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})}</time>
+          <h3><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{post.title}</a></h3>
+          <p>{post.article?.summary || excerpt(post.body)}</p></div>
+          {post.article?.cover && post.images.some(img => img.path === post.article?.cover) && <img loading="lazy" src={`/media/${post.article.cover}`} alt={post.images.find(img => img.path === post.article?.cover)?.alt ?? ''} />}
+        </article>)}
+    </div>
+  </section>)}
+</WritingLayout>
+<style>
+  .mast { padding:clamp(3rem,8vw,7rem) 0 2rem; }
+  h1,h2,h3 { font-family:var(--font-editorial); font-weight:400; }
+  h1 { margin:0; font-size:clamp(3.5rem,9vw,7rem); }
+  h1 span,.notebook a { color:var(--accent-ink); }
+  .mast nav { display:flex; flex-wrap:wrap; gap:1.5rem; margin-top:1.75rem; }
+  .mast a,.notebook a { display:inline-block; padding:.6rem 0; font-size:.9rem; }
+  .collection { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr); gap:clamp(1.5rem,6vw,6rem); padding:clamp(2rem,5vw,4rem) 0; border-top:1px solid #4a4a4a; scroll-margin-top:1rem; }
+  h2 { margin:0; font-size:clamp(2rem,4vw,3rem); letter-spacing:-.04em; }
+  h3 { margin:0; font-size:1.65rem; overflow-wrap:anywhere; }
+  p { margin:.65rem 0; color:#bababa; max-width:55ch; }
+  .notebook { padding:clamp(1.25rem,4vw,2.5rem); background:#191919; border-left:3px solid var(--accent-ink); }
+  .entry { display:flex; justify-content:space-between; align-items:center; gap:1.5rem; padding:1.5rem 0; border-bottom:1px solid #343434; }
+  .entry time { display:block; margin-bottom:.5rem; font-size:.8rem; }
+  .entry img { width:clamp(4rem,12vw,8rem); aspect-ratio:1; object-fit:cover; }
+  .entry p { overflow-wrap:anywhere; }
+  .resource h3 a { text-decoration-thickness:1px; }
+  @media(max-width:650px) { .collection { grid-template-columns:1fr; } }
+</style>

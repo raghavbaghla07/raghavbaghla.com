@@ -1,0 +1,17 @@
+---
+import WritingLayout from '../layouts/WritingLayout.astro';
+import EmailSubscription from '../components/EmailSubscription.astro';
+import JournalIcon from '../components/JournalIcon.astro';
+---
+<WritingLayout title="The Afterthoughts — Letters · Raghav Baghla" description="Subscribe to Raghav’s essays by email, or follow The Afterthoughts in your feed reader.">
+  <div class="letters-page"><div class="letter-copy">
+    <p class="label"><JournalIcon name="mail" size={18} />The Afterthoughts · Letters</p>
+    <h1>A letter worth <em>opening.</em></h1>
+    <p>Sometimes a conversation on the bus stays with me. Sometimes it’s a question I can’t shake while studying. Those are the things I write about in The Afterthoughts.</p>
+    <EmailSubscription expanded />
+    <p class="alternative">Prefer a feed reader? <a href="/feed.xml">Follow the RSS feed</a>.</p>
+  </div></div>
+</WritingLayout>
+<style>
+ .letters-page{display:grid;max-width:42rem;margin-inline:auto;grid-template-columns:1fr;gap:clamp(2rem,6vw,6rem);align-items:center;padding:clamp(3rem,8vw,7rem) 0}.label{display:flex;align-items:center;gap:.6rem;font-size:.8rem;color:var(--accent-ink)}h1{font:400 clamp(3.3rem,6vw,6rem)/1.04 var(--font-editorial);letter-spacing:-.035em;margin:1rem 0 1.4rem}h1 em{color:#bfbfbf}.letter-copy>p:not(.label){color:#bebebe;max-width:48ch}.alternative{font-size:.9rem}.alternative a{color:var(--accent-ink)}@media(max-width:720px){.letters-page{grid-template-columns:1fr}.paper{display:none}}
+</style>

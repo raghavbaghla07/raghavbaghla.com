@@ -1,0 +1,26 @@
+---
+import WritingLayout from '../layouts/WritingLayout.astro';
+import CollectionIntro from '../components/CollectionIntro.astro';
+import '../styles/collections.css';
+---
+<WritingLayout title="Now · Raghav Baghla" description="A November 2026 snapshot of Raghav’s work, exam preparation, reading notes and writing.">
+  <CollectionIntro context="November 2026" title="What I’m up to now">
+    <p>Work, study, and the writing I’m fitting into the spaces between them.</p>
+  </CollectionIntro>
+  <section class="collection-section">
+    <h2>At work</h2>
+    <div><p>I moved from an internship to a software engineering role at Innow8 in October. My side project is this website, including the editor where I write and publish my essays.</p><a href="/projects/">Inside the workshop</a></div>
+  </section>
+  <section class="collection-section">
+    <h2>After work</h2>
+    <div><p>I’m preparing for a government exam. Along the way I’m collecting study material in a Telegram notebook that other people can browse by subject.</p><a href="/notebook/">Open the notebook</a></div>
+  </section>
+  <section class="collection-section">
+    <h2>On the page</h2>
+    <div><p>For the first Afterthoughts, I wrote about the pressure to be a morning person. Over on the Bookshelf there’s a smaller story about reading Jeff Keller on a bus.</p><a href="/writing/">Read The Afterthoughts</a><a href="/books/attitude-is-everything/">Read the bus story</a></div>
+  </section>
+</WritingLayout>
+<style>
+  .collection-section div > p { margin-top:0; }
+  .collection-section div > a { display:inline-flex; align-items:center; min-height:44px; margin:.4rem 1.5rem 0 0; font-size:.92rem; color:var(--accent-ink); }
+</style>

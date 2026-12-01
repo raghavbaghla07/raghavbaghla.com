@@ -1,0 +1,39 @@
+---
+import WritingLayout from '../../layouts/WritingLayout.astro';
+import { studyNotes } from '../../lib/notebook';
+import '../../styles/notebook.css';
+
+export const prerender = true;
+export function getStaticPaths() {
+  return studyNotes.map(note => ({ params: { slug: note.slug }, props: { note } }));
+}
+const { note } = Astro.props;
+const related = studyNotes.find(entry => entry.slug === note.related)!;
+---
+<WritingLayout title={`${note.title} · Raghav’s Notebook`} description={note.summary}>
+  <article class="nb-shell note">
+    <a class="nb-return" href="/notebook/">Raghav’s Notebook</a>
+    <header class="nb-hero">
+      <span class="nb-label">{note.subject}</span><h1>{note.title}</h1><p>{note.summary}</p>
+      <p class="date">Updated <time datetime="2026-11-30">30 November 2026</time></p>
+    </header>
+    <p class="rule">{note.rule}</p>
+    <section><h2>Work it through</h2><p>{note.example}</p><p>{note.check}</p></section>
+    <section class="practice"><h2>Try it</h2><p>{note.question}</p><details><summary>Check your answer</summary><p>{note.answer}</p></details></section>
+    <section><h2>Keep studying</h2><ul><li><a href={`/notebook/${related.slug}/`}>{related.title}</a></li><li><a href="/fieldnotes/revision-sheet/">Printable revision sheet</a></li><li><a href={note.source[1]}>{note.source[0]}</a></li></ul></section>
+  </article>
+</WritingLayout>
+<style>
+  .note { max-width:740px; margin-inline:auto; }
+  .note h1 { font-size:clamp(2.7rem,6vw,4.75rem); }
+  .note .nb-hero { padding:2rem 0; }
+  .date { font-size:.8rem; }
+  .note .rule { padding:1.15rem 1.5rem; color:#d6d6d6; font:italic 1.35rem/1.5 var(--font-editorial); background:#171717; border-left:2px solid #9c9c9c; }
+  .note section { margin:2rem 0 0; }
+  .note section p { line-height:1.85; }
+  .practice { border-block:1px solid var(--nb-rule); padding:1.5rem 0; }
+  details { margin-top:.8rem; }
+  summary { color:var(--accent-ink); cursor:pointer; padding:.65rem 0; }
+  .note ul { padding-left:1.4rem; color:var(--accent-ink); }
+  .note li { margin:.8rem 0; }
+</style>

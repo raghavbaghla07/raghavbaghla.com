@@ -1,0 +1,56 @@
+---
+import WritingLayout from '../../layouts/WritingLayout.astro';
+import { resourceTemplates } from '../../lib/resource-templates';
+import '../../styles/notebook.css';
+
+export const prerender = true;
+export function getStaticPaths() {
+  return resourceTemplates.map(template => ({ params: { slug: template.slug }, props: { template } }));
+}
+const { template } = Astro.props;
+---
+<WritingLayout title={`${template.title} · The resource library`} description={template.summary}>
+  <div class="nb-shell worksheet">
+    <div class="actions"><a class="nb-link" href="/resources/">Resource library</a><button class="nb-button" type="button" id="print-resource" hidden>Print or save PDF</button></div>
+    <article class:list={['paper', {'weekly':template.slug === 'weekly-study-planner'}]}>
+      <header><span>Raghav’s Notebook</span><h1>{template.title}</h1><p>{template.instruction}</p></header>
+      <p class="date">{template.dateLabel} <span></span></p>
+      <section class="field"><h2>{template.opening}</h2><div class="lines" aria-hidden="true"></div></section>
+      {template.sections.map(section => <section class="field"><h2>{section}</h2><div class="lines" aria-hidden="true"></div></section>)}
+      <section class="field"><h2>{template.finish}</h2><div class="lines" aria-hidden="true"></div></section>
+      <footer>raghavbaghla.com/resources</footer>
+    </article>
+  </div>
+</WritingLayout>
+<script>
+  const print = document.querySelector<HTMLButtonElement>('#print-resource');
+  if (print) {
+    print.hidden = false;
+    print.addEventListener('click', () => window.print());
+  }
+</script>
+<style>
+  .worksheet { max-width:760px; margin-inline:auto; }
+  .actions { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem; padding:1.5rem 0; }
+  .actions [hidden] { display:none; }
+  .paper { background:#ededed; color:#1e1e1e; padding:clamp(1.5rem,5vw,3.5rem); }
+  .paper header { border-bottom:2px solid #4d4d4d; padding-bottom:1rem; }
+  .paper h1 { margin-top:.45rem; font-size:clamp(2rem,6vw,3.8rem); }
+  .paper h2 { font-size:1.15rem; letter-spacing:0; }
+  .paper p,.paper header span,.paper footer { color:#494949; font-size:.85rem; }
+  .date { display:flex; gap:.7rem; align-items:baseline; margin:1.1rem 0; }
+  .date span { display:inline-block; width:14rem; border-bottom:1px solid #7f7f7f; }
+  .field { padding:.75rem 0; }
+  .lines { height:3.5rem; background:repeating-linear-gradient(transparent 0 calc(1.75rem - 1px), #b2b2b2 calc(1.75rem - 1px) 1.75rem); }
+  .weekly .lines { height:1.75rem; }
+  .paper footer { text-align:right; margin-top:1rem; }
+  @media print {
+    @page { margin:14mm; }
+    :global(:root),:global(body) { color-scheme:light; color:black; background:white; }
+    :global(.site-header),:global(.contact-footer),:global(.skip),.actions { display:none!important; }
+    :global(.writing-main),.worksheet,.paper { margin:0; padding:0; max-width:none; min-height:0; background:white; }
+    .paper h1 { font-size:2rem; }
+    .field { break-inside:avoid; padding:.4rem 0; }
+    .lines { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  }
+</style>

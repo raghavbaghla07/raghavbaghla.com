@@ -25,6 +25,7 @@ test('article saves enforce ownership, metadata limits, revisions and immutable 
     await db.query('insert into public.rb_drafts(id,title,body) values($1,$2,$3)',[id,'Existing draft','Keep literal <b>text</b>']);
     const upgrade=await readFile(new URL('../supabase/migrations/202611200002_article_editor.sql',import.meta.url),'utf8');
     await db.exec(upgrade);
+    await db.exec(await readFile(new URL('../supabase/migrations/202611300001_field_notes.sql',import.meta.url),'utf8'));
     const legacy=(await db.query<Row>('select * from public.rb_drafts')).rows[0];
     assert.equal(legacy.body,'Keep literal <b>text</b>');assert.equal(legacy.article,null);assert.equal(legacy.revision,1);
     await db.query('delete from public.rb_drafts where id=$1',[id]);
@@ -48,7 +49,8 @@ test('article saves enforce ownership, metadata limits, revisions and immutable 
     await assert.rejects(save(article,1,'Body',[{path:`${other}/12345678-4444-4444-8444-444444444444.webp`,alt:''}]),/invalid/i);
     const first=(await db.query<Row>('select * from public.rb_publish_draft($1,1)',[id])).rows[0];
     assert.deepEqual(first.article,article);
-    const updated={...article,summary:'Private change',cover:null};
+    await assert.rejects(save({...article, collection:'learning', affiliateUrl:'https://example.com'},1),/invalid/i);
+    const updated={...article,summary:'Private change',cover:null,collection:'products',affiliateUrl:'https://example.com/item?ref=writer'};
     await save(updated,1,'x'.repeat(100000));
     await role(null);
     const snapshot=(await db.query<Row>('select * from public.rb_posts')).rows[0];

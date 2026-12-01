@@ -1,0 +1,51 @@
+---
+import WritingLayout from '../../layouts/WritingLayout.astro';
+export const prerender = true;
+---
+<WritingLayout title="Revision sheet · Raghav’s Notebook" description="A printable, one-page worksheet for recalling a topic, checking your answer, and planning your next review.">
+  <div class="tools"><a href="/notebook/">Raghav’s Notebook</a><button id="print-sheet" hidden>Print sheet</button></div>
+  <article class="paper">
+    <header><p>Raghav’s Notebook</p><h1>Revision sheet</h1></header>
+    <div class="details"><span>Topic</span><span>Date</span></div>
+    <section><h2>What can I recall?</h2><p>Close your notes. Write down the explanation, steps or dates you remember.</p><div class="lines recall" aria-hidden="true"></div></section>
+    <section><h2>What did I miss?</h2><p>Check your source. Correct an error or add a detail you forgot.</p><div class="lines" aria-hidden="true"></div></section>
+    <section><h2>A question for next time</h2><p>Write one question that would reveal whether the idea stuck.</p><div class="lines" aria-hidden="true"></div></section>
+    <footer>Next review <span></span></footer>
+  </article>
+</WritingLayout>
+<script>
+  const printButton = document.querySelector<HTMLButtonElement>('#print-sheet');
+  if (printButton) {
+    printButton.hidden = false;
+    printButton.addEventListener('click', () => window.print());
+  }
+</script>
+<style>
+  .tools, .paper { max-width: 740px; margin-inline: auto; }
+  .tools { margin-block: 2rem 1rem; display:flex; gap:1rem; justify-content:space-between; align-items:center; font-size:.85rem; }
+  .tools a { color:var(--accent-ink); }
+  button { border:1px solid #5d5d5d; color:#e7e7e7; background:transparent; padding:.65rem 1rem; min-height:44px; font:inherit; cursor:pointer; }
+  .paper { padding:clamp(1.25rem,6vw,4rem); margin-bottom:4rem; background:#efefef; color:#1f1f1f; }
+  .paper header { border-bottom:2px solid #444444; padding-bottom:1.2rem; }
+  h1 { font:400 clamp(2.6rem,7vw,4.3rem)/1 var(--font-editorial); letter-spacing:-.035em; margin:.3rem 0 0; }
+  .paper header p { color:#585858; }
+  p, .details, footer { font-size:.85rem; }
+  p { margin:.4rem 0; line-height:1.5; }
+  .details { display:grid; grid-template-columns:2fr 1fr; gap:2rem; margin:1.5rem 0; }
+  .details span, footer { display:flex; align-items:baseline; gap:.6rem; }
+  .details span::after, footer span { content:''; flex:1; border-bottom:1px solid #7d7d7d; }
+  section { margin:1.75rem 0; }
+  h2 { margin:0; font:400 1.45rem/1.2 var(--font-editorial); }
+  .lines { height:3.8rem; background:repeating-linear-gradient(transparent 0 calc(1.9rem - 1px), #bdbdbd calc(1.9rem - 1px) 1.9rem); }
+  .lines.recall { height:7.6rem; }
+  footer { margin-top:2rem; }
+  @media print {
+    @page { margin:15mm; }
+    :global(:root), :global(body) { background:white; color:black; color-scheme:light; }
+    :global(.site-header), :global(.contact-footer), :global(.skip), .tools { display:none; }
+    :global(.writing-main), .paper { margin:0; padding:0; max-width:none; min-height:0; }
+    .paper { color:black; background:white; }
+    .paper header p { color:inherit; }
+    .lines { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  }
+</style>

@@ -1,0 +1,32 @@
+---
+import CollectionIntro from '../components/CollectionIntro.astro';
+import WritingLayout from '../layouts/WritingLayout.astro';
+import { gardenNotes, gardenStages } from '../lib/garden';
+import '../styles/collections.css';
+---
+<WritingLayout title="The Garden · Raghav Baghla" description="Follow connected notes on decisions, trade-offs and the ideas that turn up while studying and reading.">
+  <CollectionIntro title="The Garden">
+    <p>Short notes that grow as questions turn into examples. Pick an idea, then follow its connections.</p>
+  </CollectionIntro>
+  <section class="collection-section">
+    <div><h2>Growing notes</h2><dl class="stages">{Object.entries(gardenStages).map(([name,meaning]) => <div><dt>{name}</dt><dd>{meaning}</dd></div>)}</dl></div>
+    <ol class="collection-rows">
+      {gardenNotes.map(note => <li>
+        <span class="collection-caption">{note.stage}</span>
+        <h3><a href={`/garden/${note.slug}/`}>{note.title}</a></h3>
+        <p>{note.summary}</p>
+      </li>)}
+    </ol>
+  </section>
+</WritingLayout>
+<style>
+  .stages { max-width:30ch; font-size:.9rem; margin:1.2rem 0 0; }
+  .stages > div + div { margin-top:1rem; }
+  .stages dt { color:var(--accent-ink); }
+  .stages dd { margin:.2rem 0 0; color:#b3b3b3; line-height:1.6; }
+  .collection-caption { display:block; margin-bottom:.6rem; }
+  @media(max-width:650px) {
+    .collection-section { display:flex; flex-direction:column-reverse; }
+    .stages { max-width:44ch; }
+  }
+</style>

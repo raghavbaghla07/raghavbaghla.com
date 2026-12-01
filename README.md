@@ -3,13 +3,11 @@
 The personal website of Raghav Baghla.
 
 Built with Astro, TypeScript, Supabase, and plain CSS on the existing Vercel project.
-The opening page is static HTML with CSS animation. A small request loads up to
-three published articles while the intro plays. The cards appear together when
-The Afterthoughts is revealed. Vercel can cache successful preview responses for
-15 seconds. Montserrat Regular is
-self-hosted, with only its Latin subset bundled and no external font requests.
-“Hii” appears once, then disappears before the smaller name introduction appears
-in the same centered position. Reduced-motion preferences show the name immediately.
+The homepage renders its collections and up to three recent publications on the
+server. The public site self-hosts Geist. `/explore/`
+lists the collections, and `/search/` indexes public writing, study notes,
+garden entries, and resources. Study progress and saved articles live in the
+reader’s browser.
 
 ## Development
 
@@ -27,8 +25,9 @@ npm run build
 npm run preview
 ```
 
-Vercel builds the site with `@astrojs/vercel`. The introduction and `/studio/` shell
-are static; `/writing/`, individual posts, and published images render on demand.
+Vercel builds the site with `@astrojs/vercel`. The study dashboard, printable
+worksheets, and `/studio/` shell are static. The homepage, writing archive,
+published posts, RSS feed, and social cards render on demand.
 Push to `main` to deploy the existing `raghavbaghla-com` project. Do not override
 the output directory to `dist`: Vercel uses the adapter's `.vercel/output` bundle.
 
@@ -102,8 +101,8 @@ Owner membership can only be provisioned through trusted database administration
   link/image handling. Saved HTML is never rendered directly.
 - `/writing/` lists up to the latest 100 published posts, with permanent individual
   post URLs. Drafts and demo posts stay private.
-- The Open studio link appears at the bottom of the homepage. Database owner
-  membership controls editing and publishing.
+- Open `/studio/` directly to edit. Database owner membership controls publishing.
+  Tag a published post `Books` for the Bookshelf or `Creatives` for the creative gallery.
 - To enable **Delete article** for saved drafts and published articles, apply
   `supabase/migrations/202611220002_delete_article.sql` after the reader interaction
   migration. Deletion removes the draft, public page, likes, and comments. Uploaded

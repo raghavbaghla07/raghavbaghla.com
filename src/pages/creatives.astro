@@ -1,0 +1,87 @@
+---
+import WritingLayout from '../layouts/WritingLayout.astro';
+import { createPublicClient } from '../lib/supabase';
+import { excerpt, type PublishedPost } from '../lib/studio-content';
+
+const client = createPublicClient();
+const result = await client?.from('rb_posts')
+  .select('slug,title,body,article,published_at,images')
+  .contains('article', { tags: ['Creatives'] })
+  .order('published_at', { ascending: false });
+const works = (result?.data ?? []) as PublishedPost[];
+const emmetPost = 'https://www.linkedin.com/posts/raghavbaghla07_%F0%9D%9F%AC%F0%9D%9F%AD-%F0%9D%97%98%F0%9D%97%BA%F0%9D%97%BA%F0%9D%97%B2%F0%9D%98%81-homework-series-namaste-activity-7417573777326403585--p6x';
+const reel = 'https://www.instagram.com/reel/DThoWlCEv6o/';
+---
+<WritingLayout title="Creatives · Raghav Baghla" description="Browse Raghav’s visual work and watch his Emmet explainer.">
+  <header class="mast">
+    <h1>Creatives<span>.</span></h1>
+    <a class="quiet-link" href="https://www.linkedin.com/in/raghavbaghla07/recent-activity/all/">My LinkedIn archive <span aria-hidden="true">↗</span></a>
+  </header>
+  <section class="emmet" aria-labelledby="emmet-title">
+    <div class="specimen">
+      <div class="sample-head"><span>Emmet</span><span>HTML</span></div>
+      <details>
+        <summary>
+          <code>ul<span>&gt;</span>li<span>*</span>3</code>
+          <span class="expand"><span class="closed-label">Expand abbreviation</span><span class="open-label">Hide expansion</span><span class="toggle" aria-hidden="true">↵</span></span>
+        </summary>
+        <pre><code>{'<ul>\n  <li></li>\n  <li></li>\n  <li></li>\n</ul>'}</code></pre>
+      </details>
+    </div>
+    <div class="copy">
+      <p class="medium">Video explainer</p>
+      <h2 id="emmet-title">Emmet, explained.</h2>
+      <p>You know how one word can remind a friend of an entire story? That’s how I think of Emmet. A tiny abbreviation tells your editor exactly what to write.</p>
+      <div class="links"><a href={reel}>Watch the original reel <span aria-hidden="true">↗</span></a><a href={emmetPost}>Read the post <span aria-hidden="true">↗</span></a></div>
+    </div>
+  </section>
+  {result?.error && <p role="status">More work is temporarily unavailable.</p>}
+  {works.length > 0 && <section class="gallery" aria-label="Creative work">
+    {works.map(work => {
+      const cover = work.images.find(image => image.path === work.article?.cover) ?? work.images[0];
+      const href = `/writing/${encodeURIComponent(work.slug)}/`;
+      return <article>
+        <a href={href}>
+          {cover && <img src={`/media/${cover.path}`} alt={cover.alt} loading="lazy" />}
+          <h2>{work.title}</h2>
+        </a>
+        <p>{work.article?.summary || excerpt(work.body)}</p>
+      </article>;
+    })}
+  </section>}
+  <aside class="enquiry"><p>Have a concept you’d like me to explain?</p><a href="mailto:hello@raghavbaghla.com?subject=Creative%20enquiry">Get in touch <span aria-hidden="true">↗</span></a></aside>
+</WritingLayout>
+<style>
+  .mast { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:1rem; padding:clamp(3rem,7vw,6rem) 0 clamp(2rem,5vw,4rem); }
+  h1,h2 { margin:0; font-family:var(--font-editorial); font-weight:400; letter-spacing:-.035em; }
+  h1 { font-size:clamp(3.5rem,8vw,7rem); }
+  h1 span,.links a span,.quiet-link span { color:var(--accent-ink); }
+  a { text-decoration-thickness:1px; text-decoration-color:#7c7c7c; }
+  .quiet-link { font-size:.83rem; color:#c1c1c1; }
+  .emmet { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr); align-items:center; gap:clamp(2rem,6vw,5.5rem); padding:clamp(1.5rem,4vw,3rem) 0; border-block:1px solid #414141; }
+  .specimen { background:#d3d3d3; color:#282828; padding:clamp(1.25rem,3.4vw,2.5rem); }
+  .sample-head { display:flex; justify-content:space-between; align-items:baseline; font-family:var(--font-editorial); font-size:1.5rem; }
+  .sample-head span:last-child { font: .75rem/1.3 ui-monospace,monospace; }
+  summary { list-style:none; cursor:pointer; }
+  summary::-webkit-details-marker { display:none; }
+  summary:focus-visible { outline:2px solid #595959; outline-offset:5px; }
+  summary > code { display:block; margin:clamp(2rem,4vw,4rem) 0; font:500 clamp(2.5rem,7vw,6.2rem)/1.1 ui-monospace,monospace; letter-spacing:-.1em; }
+  summary > code span { color:#5d5d5d; }
+  .expand { display:flex; justify-content:space-between; align-items:center; min-height:44px; border-top:1px solid #999999; font-size:.82rem; }
+  .toggle { font-size:1.25rem; }
+  .open-label,details[open] .closed-label { display:none; }
+  details[open] .open-label { display:inline; }
+  pre { margin:.5rem 0 0; padding:1rem; background:#e9e9e9; color:#2f2f2f; line-height:1.5; overflow:auto; }
+  .medium { margin:0 0 .85rem; font-size:.78rem; color:var(--accent-ink); }
+  .copy h2 { font-size:clamp(2.5rem,4.3vw,4rem); line-height:1.05; }
+  .copy > p:not(.medium),.gallery p { color:#c2c2c2; }
+  .links { display:flex; flex-wrap:wrap; gap:.25rem 1.4rem; }
+  .links a,.enquiry a { display:inline-flex; gap:.35rem; align-items:center; min-height:44px; font-size:.86rem; }
+  .gallery { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3rem 2rem; padding:3rem 0; }
+  .gallery article { min-width:0; overflow-wrap:anywhere; }
+  .gallery img { display:block; width:100%; height:auto; margin:0 0 1rem; }
+  .gallery h2 { font-size:2rem; }
+  .enquiry { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem 2rem; padding:2.5rem 0; }
+  .enquiry p { margin:0; font:1.5rem/1.4 var(--font-editorial); }
+  @media(max-width:680px) { .emmet,.gallery { grid-template-columns:1fr; } }
+</style>

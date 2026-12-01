@@ -1,0 +1,67 @@
+---
+import WritingLayout from '../layouts/WritingLayout.astro';
+import CollectionIntro from '../components/CollectionIntro.astro';
+import { createPublicClient } from '../lib/supabase';
+import { excerpt, type PublishedPost } from '../lib/studio-content';
+
+const client = createPublicClient();
+const result = await client?.from('rb_posts')
+  .select('slug,title,body,article,published_at,images')
+  .contains('article', { tags: ['Books'] })
+  .order('published_at', { ascending: false })
+  .abortSignal(AbortSignal.timeout(3000));
+const notes = (result?.data ?? []) as PublishedPost[];
+const reflectionUrl = 'https://www.linkedin.com/posts/raghavbaghla07_theres-always-so-much-talk-about-improving-activity-7482282672656904193-mFT_';
+---
+<WritingLayout title="The Bookshelf · Raghav Baghla" description="Reading notes, conversations and ideas from the books on Raghav’s shelf.">
+  <CollectionIntro title="The Bookshelf">
+    <p>Books I’ve spent time with, and the things I keep thinking about after I close them.</p>
+  </CollectionIntro>
+  <article class="featured" aria-labelledby="bus-story">
+    <div class="bookplate" aria-label="Attitude Is Everything">
+      <div class="page">
+        <span class="title">Attitude<br/>Is <i>Everything</i></span>
+        <span class="byline">Jeff Keller</span>
+      </div>
+    </div>
+    <div class="note">
+      <p class="book-name"><cite>Attitude Is Everything</cite> · Jeff Keller</p>
+      <h2 id="bus-story"><a href="/books/attitude-is-everything/">The man in the next seat.</a></h2>
+      <p>On the bus home from Chandigarh, the man beside me wanted to know what I was reading. Was there a Hindi version? A few minutes later he was listening to the audiobook on his phone.</p>
+      <a class="source" href="/books/attitude-is-everything/">Read the reflection</a>
+    </div>
+  </article>
+  <section class="entries" aria-labelledby="notes-title">
+    <h2 id="notes-title">Reading notes</h2>
+    {result?.error && <p class="notice">Some reading notes are temporarily unavailable.</p>}
+    {notes.map(note => <article>
+      <h3><a href={`/writing/${encodeURIComponent(note.slug)}/`}>{note.title}</a></h3>
+      <p>{note.article?.summary || excerpt(note.body)}</p>
+    </article>)}
+    <article>
+      <h3><a href={reflectionUrl}>When to leave a conversation</a></h3>
+      <p>A question I took into a book about communication. How do you recognise when someone wants a little space?</p>
+    </article>
+  </section>
+</WritingLayout>
+<style>
+  h2, h3, .title { font-family:var(--font-editorial); font-weight:400; }
+  .featured { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); align-items:center; gap:clamp(2rem,7vw,6rem); padding:clamp(1.5rem,4vw,3rem) 0; border-block:1px solid #414141; }
+  .bookplate { display:grid; place-items:center; min-height:19rem; height:clamp(19rem,33vw,25rem); background:#272727; }
+  .page { display:flex; flex-direction:column; justify-content:space-between; width:min(70%,15rem); aspect-ratio:3/4; padding:12% 7% 6%; border-left:5px solid #9b9b9b; background:#d4d4d4; color:#333333; box-shadow:3px 3px 0 #b0b0b0, 5px 5px 0 #444444; transform:rotate(-4deg); }
+  .title { display:block; font-size:clamp(1.85rem,4vw,3rem); letter-spacing:-.035em; line-height:1.05; }
+  .byline { margin-top:1rem; padding-top:.7rem; border-top:1px solid #8f8f8f; font-size:.76rem; }
+  .book-name { color:var(--accent-ink); font-size:.81rem; }
+  .note h2 { margin:.6rem 0 1rem; font-size:clamp(2rem,4.4vw,3.5rem); letter-spacing:-.035em; line-height:1.03; }
+  .note h2 a { text-decoration:none; }
+  .note h2 a:hover { text-decoration:underline; text-decoration-thickness:1px; }
+  .note > p:not(.book-name) { color:#c8c8c8; }
+  .source { display:inline-flex; align-items:center; min-height:44px; color:var(--accent-ink); font-size:.9rem; }
+  .entries { margin:clamp(3rem,6vw,5rem) 0; }
+  .entries h2 { margin:0 0 1.4rem; font-size:2rem; }
+  .entries article { border-top:1px solid #353535; padding:1.5rem 0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:clamp(1rem,7vw,6rem); }
+  .entries h3 { margin:0; font-size:1.5rem; letter-spacing:-.04em; overflow-wrap:anywhere; }
+  .entries p { color:#b6b6b6; margin:0; }
+  .entries a { text-decoration-thickness:1px; text-decoration-color:#797979; }
+  @media(max-width:680px) { .featured,.entries article { grid-template-columns:1fr; gap:1rem; } .featured { gap:1.5rem; } }
+</style>

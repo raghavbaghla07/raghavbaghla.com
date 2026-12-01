@@ -1,0 +1,31 @@
+---
+import WritingLayout from '../layouts/WritingLayout.astro';
+import { searchSite } from '../lib/site-search';
+import { collections } from '../lib/site-directory';
+const query = (Astro.url.searchParams.get('q') || '').trim().slice(0,100);
+const {entries, available} = await searchSite(query);
+Astro.response.headers.set('Cache-Control','private, no-store');
+---
+<WritingLayout title="Search the journal · Raghav Baghla" description="Find essays, book reflections, study notes and tools." noindex>
+  <div class="directory-page">
+    <header><h1>Search the journal<span>.</span></h1>
+    <form role="search" method="get" action="/search/"><label for="site-query">Essays, book notes and resources</label>
+      <div class="fields"><input id="site-query" type="search" name="q" maxlength="100" value={query} placeholder="Search for a topic" /><button type="submit">Search</button></div>
+    </form></header>
+    <section aria-labelledby="results"><h2 id="results">{query ? entries.length + (entries.length === 1 ? ' result' : ' results') + ' for “' + query + '”' : 'Browse the collections'}</h2>
+      {!available && <p class="notice">Published articles are temporarily unavailable in search. Study notes, resources and collections are included below.</p>}
+      {query && !entries.length && <p>Try a broader term such as “study”, “books”, or “revision”.</p>}
+      <ul>{(query ? entries : collections).map(entry => <li><small>{entry.section}</small><h3><a href={entry.href}>{entry.title}</a></h3>{entry.summary && <p>{entry.summary}</p>}</li>)}</ul>
+    </section>
+  </div>
+</WritingLayout>
+<style>
+  .directory-page{max-width:52rem;margin:0 auto;padding:clamp(3rem,7vw,6rem) 0}
+  h1,h2,h3{font-family:var(--font-editorial);font-weight:400;letter-spacing:-.04em;margin:0}
+  h1{font-size:clamp(3rem,7vw,5.5rem)}h1 span,small{color:var(--accent-ink)}
+  form{margin:1.5rem 0 2.5rem}label{display:block;margin-bottom:.6rem;color:#c5c5c5}
+  .fields{display:flex;gap:.65rem}.fields input,.fields button{font:inherit;border:1px solid #575757;padding:.85rem 1rem;border-radius:3px}
+  input{flex:1;min-width:0;background:#131313;color:#ededed}button{background:#c7c7c7;color:#1c1c1c;cursor:pointer}
+  h2{font-size:1.75rem;overflow-wrap:anywhere}ul{margin:1rem 0;padding:0;list-style:none}li{border-top:1px solid #353535;padding:1.15rem 0}
+  small{font-size:.78rem}h3{font-size:1.55rem;margin:.25rem 0}h3 a{text-decoration-thickness:1px}li p,.notice{color:#bcbcbc;line-height:1.6;margin:.35rem 0}
+</style>

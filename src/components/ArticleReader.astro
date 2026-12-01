@@ -1,0 +1,138 @@
+---
+interface Props { slug: string; title: string }
+const { slug, title } = Astro.props;
+---
+<div class="reader" data-reader data-slug={slug} data-title={title}>
+  <div class="progress-track" hidden aria-hidden="true"><i></i></div>
+  <div class="reader-tools" hidden>
+    <details>
+      <summary>Reading settings</summary>
+      <div class="settings">
+        <label>Page colour<select data-palette><option value="night">Night</option><option value="paper">Paper</option><option value="sepia">Sepia</option></select></label>
+        <label>Text size<select data-size><option value="standard">Standard</option><option value="large">Large</option><option value="larger">Extra large</option></select></label>
+      </div>
+    </details>
+    <button type="button" data-focus aria-pressed="false">Focus mode</button>
+    <button type="button" data-save aria-pressed="false">Save for later</button>
+  </div>
+  <div class="reader-page">
+    <details class="contents" hidden><summary>In this article</summary><ul></ul></details>
+    <slot />
+  </div>
+</div>
+<script>
+  import { savedWriting, toggleSavedWriting } from '../lib/reading-list';
+
+  const reader = document.querySelector<HTMLElement>('[data-reader]');
+  if (reader) {
+    const page = reader.querySelector<HTMLElement>('.reader-page')!;
+    const tools = reader.querySelector<HTMLElement>('.reader-tools')!;
+    const palette = tools.querySelector<HTMLSelectElement>('[data-palette]')!;
+    const fontSize = tools.querySelector<HTMLSelectElement>('[data-size]')!;
+    const focus = tools.querySelector<HTMLButtonElement>('[data-focus]')!;
+    const save = tools.querySelector<HTMLButtonElement>('[data-save]')!;
+    const article = { slug: reader.dataset.slug!, title: reader.dataset.title! };
+    const preferenceKey = 'rb.reader.preferences.v1';
+
+    function refreshSaved() {
+      const saved = savedWriting().some(post => post.slug === article.slug);
+      save.setAttribute('aria-pressed', String(saved));
+      save.textContent = saved ? 'Saved for later' : 'Save for later';
+    }
+    refreshSaved();
+    window.addEventListener('storage', refreshSaved);
+    window.addEventListener('pageshow', refreshSaved);
+    save.addEventListener('click', () => {
+      try { toggleSavedWriting(article); refreshSaved(); }
+      catch { save.textContent = 'Saving unavailable'; }
+    });
+    function paint() {
+      page.dataset.palette = palette.value;
+      page.dataset.size = fontSize.value;
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem(preferenceKey) || '{}');
+      if (['paper', 'night', 'sepia'].includes(stored?.palette)) palette.value = stored.palette;
+      if (['standard', 'large', 'larger'].includes(stored?.size)) fontSize.value = stored.size;
+    } catch { /* Reading settings also work for this visit when storage is unavailable. */ }
+    paint();
+    for (const control of [palette, fontSize]) control.addEventListener('change', () => {
+      paint();
+      try { localStorage.setItem(preferenceKey, JSON.stringify({ palette: palette.value, size: fontSize.value })); } catch {}
+    });
+    function setFocus(enabled: boolean) {
+      document.body.classList.toggle('reading-focus', enabled);
+      focus.setAttribute('aria-pressed', String(enabled));
+      focus.textContent = enabled ? 'Exit focus mode' : 'Focus mode';
+      if (enabled) tools.scrollIntoView({block: 'start'});
+    }
+    focus.addEventListener('click', () => setFocus(focus.getAttribute('aria-pressed') !== 'true'));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && document.body.classList.contains('reading-focus')) {
+        setFocus(false);
+        focus.focus();
+      }
+    });
+    tools.hidden = false;
+
+    const headings = [...page.querySelectorAll<HTMLElement>('.article-content h2, .article-content h3')].filter(heading => heading.textContent?.trim());
+    if (headings.length >= 3) {
+      const contents = page.querySelector<HTMLDetailsElement>('.contents')!;
+      contents.querySelector('ul')!.replaceChildren(...headings.map((heading, index) => {
+        heading.id = `reading-section-${index + 1}`;
+        const link = document.createElement('a');
+        link.href = '#' + heading.id;
+        link.textContent = heading.textContent;
+        const item = document.createElement('li');
+        item.append(link);
+        return item;
+      }));
+      contents.hidden = false;
+    }
+    const progress = reader.querySelector<HTMLElement>('.progress-track')!;
+    const bar = progress.querySelector('i')!;
+    progress.hidden = false;
+    let frame = 0;
+    function updateProgress() {
+      const bounds = page.getBoundingClientRect();
+      const read = Math.max(0, Math.min(1, (window.innerHeight - bounds.top) / Math.max(1, bounds.height)));
+      bar.style.transform = `scaleX(${read})`;
+      frame = 0;
+    }
+    function scheduleUpdate() {
+      if (!frame) frame = requestAnimationFrame(updateProgress);
+    }
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
+    if ('ResizeObserver' in window) new ResizeObserver(scheduleUpdate).observe(page);
+    updateProgress();
+  }
+</script>
+<style>
+  .progress-track { position:fixed; inset:0 0 auto; height:3px; z-index:12; pointer-events:none; }
+  .progress-track i { display:block; height:100%; background:#bfbfbf; transform-origin:left; }
+  .reader-tools:not([hidden]) { display:flex; align-items:start; gap:.35rem 1.5rem; flex-wrap:wrap; border-block:1px solid #343434; margin-bottom:1.6rem; }
+  .reader-tools button, summary { font:inherit; font-size:.875rem; line-height:1.55; cursor:pointer; }
+  .reader-tools button, .reader-tools summary { color:#bfbfbf; background:transparent; border:0; padding:.8rem 0; min-height:44px; }
+  .reader-tools button[aria-pressed=true] { text-decoration:underline; text-underline-offset:.28em; }
+  .settings { display:flex; flex-wrap:wrap; gap:.75rem 1rem; margin-bottom:.9rem; }
+  .settings label { display:grid; gap:.3rem; color:#c0c0c0; font-size:.85rem; }
+  .settings select { font:inherit; color:#ededed; background:#141414; border:1px solid #676767; padding:.5em; min-height:40px; }
+  .reader-page { --reading-text:#dcdcdc; --reading-title:#ededed; --reading-link:#c8c8c8; --reading-tint:#1d1d1d; --reading-size:1.13rem; }
+  .reader-page[data-size=large] { --reading-size:1.32rem; }
+  .reader-page[data-size=larger] { --reading-size:1.55rem; }
+  .reader-page[data-palette=paper], .reader-page[data-palette=sepia] { padding:clamp(1.1rem,4vw,3rem); background:#faf9f5; color-scheme:light; --reading-text:#292724; --reading-title:#141411; --reading-link:#60441d; --reading-tint:#eae7dd; }
+  .reader-page[data-palette=sepia] { background:#ead9b9; --reading-text:#392b20; --reading-title:#2c2016; --reading-link:#5d3118; --reading-tint:#dcccaa; }
+  .reader-page :global(.article-content) { color:var(--reading-text); font-size:var(--reading-size); line-height:1.8; }
+  .reader-page :global(.article-content :is(h2,h3,h4,strong)) { color:var(--reading-title); }
+  .reader-page :global(.article-content :is(h2,h3,h4)) { font-family:var(--font-editorial); font-weight:400; letter-spacing:-.03em; scroll-margin-top:3rem; }
+  .reader-page :global(.article-content blockquote) { border-color:var(--reading-link); color:var(--reading-text); background:var(--reading-tint); padding:1em 1.3em; }
+  .reader-page :global(.article-content a), .contents { color:var(--reading-link); }
+  .reader-page :global(.article-content figcaption) { color:var(--reading-text); }
+  .reader-page :global(.article-content th) { background:var(--reading-tint); }
+  .contents { margin:0 0 1.5rem; }
+  .contents :global(li) { margin:.6rem 0; }
+  :global(.reading-focus .site-header), :global(.reading-focus #contact.contact-footer), :global(.reading-focus .article-masthead), :global(.reading-focus .article-cover), :global(.reading-focus .article-reading > :not(.reader)) { display:none; }
+  :global(.reading-focus) .reader-tools { position:sticky; top:0; z-index:2; background:#090909; }
+  :global(.reading-focus .article-reading) { margin-top:0; }
+</style>

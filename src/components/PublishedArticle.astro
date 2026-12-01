@@ -1,63 +1,69 @@
 ---
 import EmailSubscription from "./EmailSubscription.astro";
-import type { PublishedPost } from '../lib/studio-content';
+import { displayPostTitle, postCollectionLabel, type PublishedPost } from '../lib/studio-content';
 import ArticleEngagement from './ArticleEngagement.astro';
+import ArticleReader from './ArticleReader.astro';
 import { renderArticle, articleStats } from '../lib/article';
 import type { ArticleContent } from '../lib/article';
-interface Props { post: PublishedPost; article: ArticleContent }
-const { post, article } = Astro.props;
+interface Props { post: PublishedPost; article: ArticleContent; related: { href: string; title: string }[] }
+const { post, article, related } = Astro.props;
+const title = displayPostTitle(post);
+const collectionUrl = article.collection === 'products' ? '/uses/' : article.collection === 'learning' ? '/notebook/' : '/writing/';
+const furtherReading = related.length ? related : (article.collection === 'products' ? [
+  { href: '/uses/', title: 'Browse Things I Use' }, { href: '/projects/', title: 'Explore the workshop' },
+] : [
+  { href: '/notebook/', title: 'Open Raghav’s Notebook' }, { href: '/books/', title: 'Browse the bookshelf' },
+]);
 const date = new Date(post.published_at).toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric', timeZone:'Asia/Kolkata' });
 ---
 <article class="published-article" data-read-post={post.id}>
   <header class="article-masthead">
     <a class="journal-back" href="/writing/">All writing</a>
-    <p class="article-kicker">The Afterthoughts</p>
-    <h1>{post.title}</h1>
+    <p class="article-kicker"><a href={collectionUrl}>{postCollectionLabel(article.collection)}</a>{title !== post.title && ' · 001'}</p>
+    <h1>{title}</h1>
     {article.summary && <p class="article-deck">{article.summary}</p>}
     <div class="article-byline">
-      <div class="article-author"><span class="author-monogram" aria-hidden="true">RB</span><div><span class="author-name">Written by <a href="/" rel="author">Raghav Baghla</a></span><time datetime={post.published_at}>{date}</time></div></div>
+      <div class="article-author"><span class="author-monogram" aria-hidden="true">RB</span><div><span class="author-name">Written by <a href="/about/" rel="author">Raghav Baghla</a></span><time datetime={post.published_at}>{date}</time></div></div>
       <span class="article-duration">{Math.max(1, articleStats(post.body).minutes)} min read</span>
     </div>
   </header>
   {article.cover && <figure class="article-cover"><img src={`/media/${article.cover}`} alt={post.images.find(image => image.path === article.cover)?.alt || ''} fetchpriority="high" /></figure>}
   <div class="article-reading">
-    <div class="article-content" set:html={renderArticle(article, post.images, path => `/media/${path}`)} />
-    {!post.article && !!post.images.length && <div class="post-images">{post.images.map(image => <figure><img src={`/media/${image.path}`} alt={image.alt} loading="lazy" /></figure>)}</div>}
+    <ArticleReader slug={post.slug} title={title}>
+      <div class="article-content" set:html={renderArticle(article, post.images, path => `/media/${path}`)} />
+      {!post.article && !!post.images.length && <div class="post-images">{post.images.map(image => <figure><img src={`/media/${image.path}`} alt={image.alt} loading="lazy" /></figure>)}</div>}
+    </ArticleReader>
+    {article.affiliateUrl && <aside class="recommendation"><a href={article.affiliateUrl} rel="sponsored noopener">View this product ↗</a><p>I may earn a commission if you buy through this link.</p></aside>}
     {!!article.tags.length && <div class="article-topics" aria-label="Article topics">{article.tags.map(tag => <span>{tag}</span>)}</div>}
     {post.email_topic !== null && <EmailSubscription />}
-    <ArticleEngagement id={post.id} title={post.title} slug={post.slug} />
-    <footer class="article-end"><div><p>Thanks for reading.</p><span>More learnings, books, and ideas worth keeping.</span></div><a href="/writing/">Explore all writing</a></footer>
+    <ArticleEngagement id={post.id} title={title} slug={post.slug} />
+    <footer class="article-end"><h2>Keep reading</h2><ul>{furtherReading.map(item => <li><a href={item.href}>{item.title}</a></li>)}</ul></footer>
   </div>
 </article>
 <style>
   .published-article { padding:48px 0 88px; }
   .article-masthead { max-width:840px; margin:0 auto; }
-  .journal-back { display:inline-flex; align-items:center; min-height:44px; color:#b9b1a4; font-size:.875rem; text-underline-offset:5px; }
-  .article-kicker { margin:44px 0 20px; font-size:.75rem; line-height:1.6; letter-spacing:.15em; text-transform:uppercase; color:#d4bd9b; }
-  h1 { margin:0; max-width:20ch; }
-  .article-deck { margin:24px 0 0; max-width:62ch; font-size:clamp(1.0625rem,2vw,1.25rem); line-height:1.75; color:#bbb4a8; overflow-wrap:anywhere; }
-  .article-byline { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:28px 0; margin-top:32px; border-top:1px solid #302c26; border-bottom:1px solid #302c26; font-size:.8125rem; }
+  .journal-back { display:inline-flex; align-items:center; min-height:44px; color:#b2b2b2; font-size:.875rem; text-underline-offset:5px; }
+  .article-kicker { margin:44px 0 20px; font-size:.75rem; line-height:1.6; letter-spacing:.15em; text-transform:uppercase; color:#bfbfbf; }
+  h1 { margin:0; max-width:20ch; font-family:var(--font-editorial); }
+  .article-deck { margin:24px 0 0; max-width:62ch; font-size:clamp(1.0625rem,2vw,1.25rem); line-height:1.75; color:#b5b5b5; overflow-wrap:anywhere; }
+  .article-byline { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:28px 0; margin-top:32px; border-top:1px solid #2c2c2c; border-bottom:1px solid #2c2c2c; font-size:.8125rem; }
   .article-author { display:flex; align-items:center; gap:14px; }
-  .author-monogram { width:44px; height:44px; display:grid; place-items:center; flex-shrink:0; border-radius:50%; background:#242019; border:1px solid #4a3e2e; color:#e1c9a5; font-size:.8125rem; letter-spacing:-.04em; }
-  .author-name { display:block; margin-bottom:6px; color:#e9e3d8; }
-  .author-name a { text-decoration:none; color:#e7d6bc; } .author-name a:hover { text-decoration:underline; }
-  time, .article-duration { color:#aaa398; line-height:1.6; }
+  .author-monogram { width:44px; height:44px; display:grid; place-items:center; flex-shrink:0; border-radius:50%; background:#202020; border:1px solid #3f3f3f; color:#cccccc; font-size:.8125rem; letter-spacing:-.04em; }
+  .author-name { display:block; margin-bottom:6px; color:#e3e3e3; }
+  .author-name a { text-decoration:none; color:#d8d8d8; } .author-name a:hover { text-decoration:underline; }
+  time, .article-duration { color:#a4a4a4; line-height:1.6; }
   .article-duration { white-space:nowrap; }
   .article-cover { max-width:960px; margin:40px auto 0; }
-  .article-cover img { display:block; width:100%; max-height:640px; object-fit:contain; border:1px solid #302c26; border-radius:12px; background:#13120f; }
+  .article-cover img { display:block; width:100%; max-height:640px; object-fit:contain; border:1px solid #2c2c2c; border-radius:12px; background:#121212; }
   .article-reading { max-width:680px; margin:48px auto 0; }
-  .article-reading :global(.article-content) { color:#d7d2c9; }
-  .article-reading :global(.article-content h2), .article-reading :global(.article-content h3), .article-reading :global(.article-content h4) { color:#f1ede5; }
-  .article-reading :global(.article-content h2) { font-weight:400; font-size:1.65em; letter-spacing:-.04em; margin-top:1.9em; }
-  .article-reading :global(.article-content strong) { color:#f1ede5; }
-  .article-reading :global(.article-content blockquote) { border-color:#c3a67e; color:#d4bd9b; background:#17140f; padding:20px 24px; border-radius:0 8px 8px 0; }
-  .article-reading :global(.article-content a) { color:#dfc69f; }
-  .article-reading :global(.article-content figcaption) { font-size:.875rem; color:#b3aa9b; }
+  .recommendation { margin:2rem 0; padding:1.25rem; border-left:2px solid #bfbfbf; background:#161616; }
+  .recommendation p { margin:.5rem 0 0; color:#bababa; font-size:.875rem; }
   .article-topics { display:flex; flex-wrap:wrap; gap:8px; margin:40px 0 0; }
-  .article-topics span { max-width:100%; overflow-wrap:anywhere; padding:8px 14px; border:1px solid #3c352a; border-radius:999px; font-size:.8125rem; line-height:1.4; color:#ccbea8; background:#1a1712; }
-  .article-end { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:24px; margin-top:48px; padding-top:32px; border-top:1px solid #302c26; }
-  .article-end p { margin:0 0 8px; font-size:1.125rem; color:#eee6d9; }
-  .article-end span { font-size:.875rem; line-height:1.7; color:#aaa398; }
-  .article-end a { display:inline-flex; align-items:center; min-height:44px; color:#dec8a7; font-size:.875rem; }
+  .article-topics span { max-width:100%; overflow-wrap:anywhere; padding:8px 14px; border:1px solid #363636; border-radius:999px; font-size:.8125rem; line-height:1.4; color:#bfbfbf; background:#171717; }
+  .article-end { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:24px; margin-top:48px; padding-top:32px; border-top:1px solid #2c2c2c; }
+  .article-end h2 { margin:0; font:400 1.7rem var(--font-editorial); }
+  .article-end ul { list-style:none; margin:0; padding:0; }
+  .article-end a { display:inline-flex; align-items:center; min-height:44px; color:#cacaca; font-size:.875rem; }
   @media(max-width:600px) { .published-article { padding:24px 0 64px; } .article-kicker { margin-top:28px; font-size:.6875rem; letter-spacing:.12em; } .article-byline { padding:22px 0; margin-top:28px; gap:12px; } .article-author { gap:10px; } .author-monogram { width:38px; height:38px; } .article-reading { margin-top:32px; } .article-cover { margin-top:28px; } .article-reading :global(.article-content blockquote) { padding:16px 18px; } }
 </style>

@@ -1,0 +1,68 @@
+---
+import WritingLayout from '../../layouts/WritingLayout.astro';
+import '../../styles/notebook.css';
+export const prerender = true;
+---
+<WritingLayout title="Study dashboard · Raghav’s Notebook" description="A free preparation dashboard for logging study time, tracking completed syllabus topics and counting down to your exam.">
+  <div class="nb-shell">
+    <header class="nb-hero"><a class="nb-label" href="/notebook/">Raghav’s Notebook</a><h1>Your study dashboard.</h1><p>Log your time, tick off topics as you finish them and count the days to your exam. Your entries stay in this browser.</p></header>
+    <noscript><p>Enable JavaScript to use the dashboard, or <a href="/resources/weekly-study-planner/">open the printable weekly planner</a>.</p></noscript>
+    <div id="study-dashboard" hidden>
+      <div class="stats">
+        <section><h2>Today’s study time</h2><p class="metric" id="study-time">0 min</p><p id="week-time"></p>
+          <div class="time-buttons"><button type="button" id="subtract-time" aria-label="Subtract 15 minutes from today">−15 min</button><button type="button" id="add-time" aria-label="Add 15 minutes to today">+15 min</button></div>
+        </section>
+        <section><h2>Syllabus completed</h2><p class="metric" id="syllabus-percent">0%</p><p id="syllabus-caption">Add a subject to start tracking topics.</p><progress id="syllabus-progress" aria-label="Overall syllabus progress" value="0" max="100"></progress></section>
+        <section><h2>Exam countdown</h2><p class="metric" id="exam-count">Set a date</p><label for="exam-date">Exam date</label><input type="date" id="exam-date" max="9999-12-31" /></section>
+      </div>
+      <section class="nb-region subjects">
+        <div><h2>Your subjects</h2><p>Count the topics in a subject, then mark each one as you finish it.</p></div>
+        <div>
+          <ul id="subject-list" class="subject-list"></ul>
+          <form id="add-subject">
+            <label>Subject name<input type="text" name="subject" maxlength="70" required list="subject-ideas" placeholder="e.g. Indian Polity" /></label>
+            <datalist id="subject-ideas"><option>Indian Polity</option><option>History</option><option>Geography</option><option>Economics</option><option>Arithmetic</option></datalist>
+            <label>Total topics<input type="number" name="topics" min="1" max="9999" step="1" required placeholder="20" /></label>
+            <button class="nb-button" type="submit">Add subject</button>
+          </form>
+        </div>
+      </section>
+      <p id="study-feedback" role="status" aria-live="polite"></p>
+      <p id="study-storage" role="status" hidden>Browser storage is unavailable. Your progress will last for this visit.</p>
+    </div>
+    <section class="nb-region"><h2>Practice &amp; revision</h2><ul class="nb-list">
+      <li><a href="/study/score-calculator/"><h3>Negative marking calculator</h3><p>Work out the score on a practice paper with your exam’s marking scheme.</p></a></li>
+      <li><a href="/resources/"><h3>Printable planners &amp; trackers</h3><p>Take your next review session onto paper.</p></a></li>
+    </ul></section>
+  </div>
+</WritingLayout>
+<script src="../../scripts/study-dashboard.ts"></script>
+<style>
+  .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:2rem; background:var(--nb-surface); border-block:1px solid var(--nb-rule); }
+  .stats section { padding:clamp(1.25rem,3vw,2rem); min-width:0; }
+  .stats section + section { border-left:1px solid var(--nb-rule); }
+  .stats h2 { font-family:inherit; font-size:.95rem; line-height:1.4; letter-spacing:0; }
+  .stats .metric { font:400 clamp(2rem,4vw,3.4rem)/1.15 var(--font-editorial); color:#cecece; margin:.75rem 0 .35rem; letter-spacing:-.045em; }
+  .stats p:not(.metric),.stats label { font-size:.85rem; color:var(--nb-muted); }
+  .stats label { display:block; margin:.8rem 0 .35rem; }
+  .stats input { max-width:100%; }
+  .time-buttons { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:1rem; }
+  .time-buttons button,.subject-list :global(button) { border:1px solid #646464; background:transparent; color:var(--paper-ink); min-height:40px; padding:.35rem .75rem; cursor:pointer; }
+  button:disabled,.subject-list :global(button:disabled) { opacity:.45; cursor:default; }
+  progress { display:block; margin-top:1.25rem; width:100%; max-width:20rem; height:.4rem; accent-color:var(--accent-ink); }
+  form { display:flex; align-items:flex-end; flex-wrap:wrap; gap:.8rem; }
+  form label { display:grid; gap:.4rem; font-size:.88rem; }
+  form label:first-child { flex:1 1 11rem; }
+  form input[name=topics] { width:7rem; }
+  .subject-list { list-style:none; padding:0; margin:0; }
+  .subject-list :global(li) { display:flex; justify-content:space-between; gap:.75rem; flex-wrap:wrap; align-items:center; padding:.9rem 0; border-bottom:1px solid var(--nb-rule); }
+  .subject-list :global(li:first-child) { padding-top:0; }
+  .subject-list :global(li:last-child) { margin-bottom:1.4rem; }
+  .subject-list :global(strong),.subject-list :global(small) { display:block; overflow-wrap:anywhere; }
+  .subject-list :global(strong) { margin-bottom:.35rem; font:400 1.35rem var(--font-editorial); }
+  .subject-list :global(small) { color:var(--nb-muted); }
+  .subject-list :global(.controls) { display:flex; gap:.45rem; align-items:center; }
+  .subject-list :global(.remove) { color:var(--nb-muted); border:0; text-decoration:underline; }
+  #study-feedback:not(:empty),#study-storage { padding:0 0 1.25rem; margin:0; color:var(--accent-ink); }
+  @media(max-width:750px) { .stats { grid-template-columns:1fr; } .stats section + section { border-left:none; border-top:1px solid var(--nb-rule); } }
+</style>

@@ -1,0 +1,14 @@
+---
+import WritingLayout from '../layouts/WritingLayout.astro';
+import { collections } from '../lib/site-directory';
+export const prerender = true;
+---
+<WritingLayout title="All collections · Raghav Baghla" description="Browse the essays, reading notes, resources and projects in Raghav’s journal.">
+  <div class="directory"><header><h1>The collections<span>.</span></h1><p>What I read, write, study and build, gathered in one place.</p></header>
+    <ul>{collections.map(entry => <li><small>{entry.section}</small><h2><a href={entry.href}>{entry.title}</a></h2><p>{entry.summary}</p></li>)}</ul>
+    <a class="browse" href="/search/">Search the journal</a>
+  </div>
+</WritingLayout>
+<style>
+  .directory{padding:clamp(3rem,6vw,6rem) 0}h1,h2{font-family:var(--font-editorial);font-weight:400;letter-spacing:-.035em;margin:0}h1{font-size:clamp(3.4rem,7vw,6rem)}h1 span,small,.browse{color:var(--accent-ink)}p{color:#bdbdbd;max-width:42ch;line-height:1.7}ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 3.5rem;margin:2.5rem 0 1.5rem}li{padding:1.5rem 0;border-top:1px solid #3d3d3d}li p{margin:.5rem 0}small{font-size:.77rem}h2{font-size:2.1rem;margin-top:.4rem}h2 a{text-decoration:none}h2 a:hover{text-decoration:underline;text-decoration-thickness:1px}.browse{display:inline-flex;align-items:center;min-height:44px}@media(max-width:600px){ul{grid-template-columns:1fr}}
+</style>

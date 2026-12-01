@@ -1,0 +1,68 @@
+---
+import CollectionIntro from '../components/CollectionIntro.astro';
+import WritingLayout from '../layouts/WritingLayout.astro';
+import { createPublicClient } from '../lib/supabase';
+import { excerpt, type PublishedPost } from '../lib/studio-content';
+import '../styles/collections.css';
+
+const result = await createPublicClient()?.from('rb_posts')
+  .select('slug,title,body,article,images,published_at')
+  .eq('article->>collection', 'products')
+  .order('published_at', { ascending: false })
+  .limit(100)
+  .abortSignal(AbortSignal.timeout(3000));
+const stories = (result?.data ?? []) as PublishedPost[];
+const toolkit = [
+  { name:'Astro', job:'Pages', href:'https://astro.build/', note:'The journal and the bookshelf use Astro. Open an essay and its words arrive in the page itself, ready to read while the interactive controls load.' },
+  { name:'TypeScript', job:'Code', href:'https://www.typescriptlang.org/', note:'The editor and the reading pages share a description of what an article can contain. That keeps the preview in step with the version readers see.' },
+  { name:'Tiptap', job:'Writing', href:'https://tiptap.dev/', note:'This is the editor under my writing desk. It lets me add headings, quotations, images and tables while I’m working on a draft.' },
+  { name:'Supabase', job:'Storage', href:'https://supabase.com/', note:'My drafts, published essays and reader comments live here. Publishing a draft creates a separate copy that readers can open while I keep editing.' },
+  { name:'Vercel', job:'Hosting', href:'https://vercel.com/', note:'Vercel runs this website. When I change how a page looks or how the editor works, the project deploys from its Git repository.' },
+];
+---
+<WritingLayout title="Things I use · Raghav Baghla" description="The tools behind Raghav’s website and writing studio, alongside his published product notes.">
+  <CollectionIntro title="Things I use">
+    <p>A look at what goes into making this site, from the editor under my fingers to the place my drafts live.</p>
+  </CollectionIntro>
+  {stories.length > 0 && <section class="collection-section">
+    <div><h2>Product notes</h2><p>What I bought, how it held up, and whether I’d buy it again.</p></div>
+    <ul class="collection-rows">
+      {stories.map(post => {
+        const cover = post.images.find(image => image.path === post.article?.cover);
+        return <li class="product-note">
+          <div><h3><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{post.title}</a></h3>
+          <p>{post.article?.summary || excerpt(post.body)}</p></div>
+          {cover && <img src={`/media/${cover.path}`} alt={cover.alt} loading="lazy" />}
+        </li>;
+      })}
+    </ul>
+  </section>}
+  {result?.error && <p class="notice" role="status">Product stories are temporarily unavailable.</p>}
+  <section class="collection-section">
+    <div class="overview">
+      <h2>My digital toolkit</h2>
+      <p>These are the five tools I use to take an essay from an idea to a page you can open.</p>
+      <a href="https://github.com/raghavbaghla07/raghavbaghla.com">See how the site is built</a>
+    </div>
+    <dl class="toolkit">
+      {toolkit.map(tool => <div><dt><a href={tool.href}>{tool.name}</a><span>{tool.job}</span></dt><dd>{tool.note}</dd></div>)}
+    </dl>
+  </section>
+  <nav class="collection-next" aria-label="Related collections">
+    <a href="/projects/">Explore the workshop</a><a href="/books/">Browse the bookshelf</a>
+  </nav>
+</WritingLayout>
+<style>
+  .toolkit { margin:0; }
+  .toolkit > div { padding:1.5rem 0; border-top:1px solid #343434; }
+  .toolkit > div:first-child { border:0; padding-top:0; }
+  .toolkit > div:last-child { padding-bottom:0; }
+  .toolkit dt { display:flex; justify-content:space-between; gap:1rem; align-items:baseline; }
+  .toolkit dt a { font:400 clamp(1.6rem,3vw,2.15rem)/1.1 var(--font-editorial); letter-spacing:-.045em; text-decoration-thickness:1px; }
+  .toolkit dt span { color:#aaaaaa; font-size:.8rem; }
+  .toolkit dd { margin:.75rem 0 0; color:#bcbcbc; line-height:1.8; }
+  .overview a { display:inline-flex; align-items:center; min-height:44px; margin-top:.5rem; font-size:.9rem; color:var(--accent-ink); }
+  .product-note { display:flex; align-items:center; justify-content:space-between; gap:1rem; overflow-wrap:anywhere; }
+  .product-note img { width:clamp(4rem,12vw,8rem); aspect-ratio:1; object-fit:cover; }
+  .notice { color:#b3b3b3; }
+</style>

@@ -4,6 +4,19 @@ export type DraftInput = { title: string; body: string; images: PostImage[]; art
 export type Draft = DraftInput & { id: string; revision: number; created_at: string; updated_at: string };
 export type PublishedPost = DraftInput & { id: string; slug: string; published_at: string; updated_at: string; email_topic?: 'afterthoughts' | null };
 
+export function displayPostTitle(post: Pick<PublishedPost, 'title' | 'slug'>): string {
+  if (post.slug === 'the-afterthoughts-01-4d562e90-3987-4b0d-a54b-ca2e172bf6d2' && post.title === 'The Afterthoughts - 01') {
+    return 'Do I really need to wake up early to study?';
+  }
+  return post.title;
+}
+
+export function postCollectionLabel(collection: unknown): string {
+  if (collection === 'products') return 'Things I Use';
+  if (collection === 'learning') return 'Raghav’s Notebook';
+  return 'The Afterthoughts';
+}
+
 export function validateDraft(value: DraftInput): string | null {
   if (!value.title.trim() && !value.body.trim() && !value.images.length) return 'Write something before saving.';
   if (Array.from(value.title).length > 160) return 'Keep the title within 160 characters.';

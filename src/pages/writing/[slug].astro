@@ -2,15 +2,16 @@
 import WritingLayout from '../../layouts/WritingLayout.astro';
 import PublishedArticle from '../../components/PublishedArticle.astro';
 import { createPublicClient } from '../../lib/supabase';
-import { excerpt } from '../../lib/studio-content';
+import { displayPostTitle, excerpt } from '../../lib/studio-content';
 import type { PublishedPost } from '../../lib/studio-content';
 import { normalizeArticle } from '../../lib/article';
 const client = createPublicClient();
 let post: PublishedPost | null = null;
+let related: { href: string; title: string }[] = [];
 let unavailable = !client;
 if (client) {
   try {
-    const result = await client.from('rb_posts').select('*').eq('slug',Astro.params.slug!).maybeSingle();
+    const result = await client.from('rb_posts').select('*').eq('slug',Astro.params.slug!).abortSignal(AbortSignal.timeout(4000)).maybeSingle();
     unavailable = Boolean(result.error);
     post = result.data as PublishedPost | null;
   } catch { unavailable = true; }
@@ -18,8 +19,20 @@ if (client) {
 Astro.response.status = unavailable ? 503 : post ? 200 : 404;
 Astro.response.headers.set('Cache-Control','no-store');
 const article = post ? normalizeArticle(post.article,post.body,post.images) : null;
+if (post && article && client) {
+  // Optional suggestions must never prevent the requested article from rendering.
+  const query = client.from('rb_posts').select('slug,title,tags:article->tags')
+    .neq('id', post.id).order('published_at', { ascending: false });
+  if (article.collection) query.eq('article->>collection', article.collection);
+  const { data } = await query.limit(18).abortSignal(AbortSignal.timeout(1500));
+  const topics = new Set(article.tags.map(tag => tag.toLowerCase()));
+  related = (data || []).filter(candidate => candidate.slug !== post!.slug).map(candidate => ({
+    href: `/writing/${encodeURIComponent(candidate.slug)}/`, title: displayPostTitle(candidate),
+    score: Array.isArray(candidate.tags) ? candidate.tags.filter(tag => typeof tag === 'string' && topics.has(tag.toLowerCase())).length : 0,
+  })).sort((a,b) => b.score - a.score).slice(0, 2);
+}
 ---
-<WritingLayout title={post ? `${post.title} · Raghav Baghla` : 'Writing · Raghav Baghla'} description={post ? article?.summary || excerpt(post.body) : undefined} article={Boolean(post)} image={article?.cover ? `/media/${article.cover}` : undefined} publishedAt={post?.published_at}>
-  {post && article ? <PublishedArticle post={post} article={article} /> : <section class="missing-post"><p class="eyebrow">Writing</p><h1>{unavailable ? 'Back in a little while.' : 'This thought isn’t here.'}</h1><p class="muted">{unavailable ? 'Writing is temporarily unavailable. Please try again shortly.' : 'This post may have been unpublished, or the link may be incorrect.'}</p><a href="/writing/">All writing</a></section>}
+<WritingLayout title={post ? `${displayPostTitle(post)} · Raghav Baghla` : 'Writing · Raghav Baghla'} description={post ? article?.summary || excerpt(post.body) : undefined} article={Boolean(post)} image={article?.cover ? `/media/${article.cover}` : post ? `/cards/${encodeURIComponent(post.slug)}.png` : undefined} publishedAt={post?.published_at}>
+  {post && article ? <PublishedArticle post={post} article={article} related={related} /> : <section class="missing-post"><p class="eyebrow">Writing</p><h1>{unavailable ? 'Back in a little while.' : 'This thought isn’t here.'}</h1><p class="muted">{unavailable ? 'Writing is temporarily unavailable. Please try again shortly.' : 'This post may have been unpublished, or the link may be incorrect.'}</p><a href="/writing/">All writing</a></section>}
 </WritingLayout>
 <style>.missing-post { max-width:760px; margin:80px auto 100px; } .missing-post a { display:inline-flex; align-items:center; min-height:44px; margin-top:24px; }</style>

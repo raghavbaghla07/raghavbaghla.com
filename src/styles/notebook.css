@@ -1,0 +1,30 @@
+.nb-shell { --nb-rule:#3b3b3b; --nb-surface:#151515; --nb-muted:#b0b0b0; padding-bottom:clamp(3rem,7vw,6rem); }
+.nb-shell h1,.nb-shell h2,.nb-shell h3 { margin:0; font-family:var(--font-editorial); font-weight:400; }
+.nb-shell h1 { font-size:clamp(3.1rem,7.5vw,6rem); line-height:1.03; letter-spacing:-.035em; }
+.nb-shell h2 { font-size:clamp(1.65rem,3.4vw,2.7rem); line-height:1.15; letter-spacing:-.04em; }
+.nb-shell h3 { font-size:clamp(1.3rem,2.4vw,1.75rem); line-height:1.23; letter-spacing:-.025em; }
+.nb-shell p { margin:.75rem 0 0; color:var(--nb-muted); }
+.nb-shell a { text-underline-offset:.25em; text-decoration-thickness:1px; }
+.nb-shell a:hover { color:#f8f8f8; }
+.nb-label { display:block; color:var(--accent-ink); font-size:.77rem; text-transform:uppercase; letter-spacing:.13em; line-height:1.55; }
+.nb-hero { padding:clamp(3rem,7vw,5.5rem) 0 clamp(2rem,5vw,3.75rem); }
+.nb-hero h1 { margin-top:.55rem; }
+.nb-hero > p { max-width:57ch; font-size:clamp(1rem,1.6vw,1.15rem); }
+.nb-region { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); align-items:start; gap:1.5rem clamp(2rem,7vw,6rem); border-top:1px solid var(--nb-rule); padding:clamp(2rem,5vw,3.7rem) 0; }
+.nb-list { list-style:none; margin:0; padding:0; }
+.nb-list > li { border-top:1px solid var(--nb-rule); }
+.nb-list > li:first-child { border:0; }
+.nb-list a { display:block; padding:1.1rem 0 1.3rem; text-decoration:none; }
+.nb-list > li:first-child a { padding-top:0; }
+.nb-list a:hover h3 { text-decoration:underline; }
+.nb-list .nb-label { margin-bottom:.4rem; }
+.nb-list p { margin:.4rem 0 0; line-height:1.65; }
+.nb-actions { display:flex; flex-wrap:wrap; align-items:center; gap:1rem 1.5rem; margin-top:1.5rem; }
+.nb-link,.nb-button { min-height:44px; display:inline-flex; align-items:center; justify-content:center; font:inherit; cursor:pointer; }
+.nb-link { color:var(--accent-ink); }
+.nb-button { border:1px solid #bfbfbf; padding:.65rem 1rem; color:#151515; background:#bfbfbf; text-decoration:none; }
+.nb-button:hover,.nb-button:focus-visible { background:#d7d7d7; color:#131313!important; }
+.nb-return { display:inline-block; margin:2rem 0 0; color:var(--accent-ink); font-size:.9rem; }
+.nb-shell input,.nb-shell button,.nb-shell select { font-family:inherit; }
+.nb-shell input { min-width:0; border:1px solid #696969; color:#ededed; background:#121212; padding:.65rem; border-radius:0; font-size:1rem; line-height:1.45; }
+@media(max-width:700px) { .nb-region { grid-template-columns:1fr; } }

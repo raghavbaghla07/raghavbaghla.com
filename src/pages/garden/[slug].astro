@@ -1,0 +1,51 @@
+---
+import WritingLayout from '../../layouts/WritingLayout.astro';
+import { gardenNotes } from '../../lib/garden';
+
+export const prerender = true;
+export function getStaticPaths() {
+  return gardenNotes.map(note => ({ params: { slug: note.slug }, props: { note } }));
+}
+const { note } = Astro.props;
+const related = gardenNotes.filter(idea => note.related.includes(idea.slug));
+const updated = new Intl.DateTimeFormat('en-IN', { day:'numeric', month:'long', year:'numeric', timeZone:'UTC' }).format(new Date(note.updated));
+---
+<WritingLayout title={`${note.title} · The Garden · Raghav Baghla`} description={note.summary}>
+  <article class="garden-note">
+    <header>
+      <div class="details"><a href="/garden/">The Garden</a><span>{note.stage}</span></div>
+      <h1>{note.title}<i>.</i></h1>
+      <p class="summary">{note.summary}</p>
+      <p class="date">Updated <time datetime={note.updated}>{updated}</time></p>
+    </header>
+    <div class="text">
+      {note.paragraphs.map(paragraph => <p>{paragraph}</p>)}
+      <p class="source"><a href={note.source.href}>{note.source.label}</a></p>
+    </div>
+    <aside class="question"><h2>A question to take with you</h2><p>{note.prompt}</p></aside>
+    <nav class="connections" aria-label="Connected notes and resources">
+      <h2>Connections</h2>
+      <ul>{related.map(idea => <li><a href={`/garden/${idea.slug}/`}>{idea.title}</a></li>)}<li><a href={note.resource.href}>{note.resource.label}</a></li></ul>
+    </nav>
+  </article>
+</WritingLayout>
+<style>
+  .garden-note { max-width:47rem; margin:auto; padding:clamp(2.5rem,6vw,5rem) 0; }
+  .details { display:flex; align-items:baseline; gap:1rem; font-size:.88rem; color:var(--accent-ink); }
+  .details span { padding-left:1rem; border-left:1px solid #5c5c5c; }
+  h1 { margin:1.3rem 0 1rem; font:400 clamp(2.75rem,6.3vw,5.2rem)/1.02 var(--font-editorial); letter-spacing:-.035em; }
+  h1 i { color:var(--accent-ink); }
+  .summary { color:#bdbdbd; font-size:1.1rem; margin:.75rem 0; }
+  .date { color:#aaaaaa; font-size:.83rem; }
+  .text { margin:2.2rem 0 1.75rem; border-top:1px solid #484848; padding-top:.75rem; }
+  .text p { font:400 clamp(1.1rem,2vw,1.28rem)/1.75 var(--font-editorial); }
+  .text .source { font:400 .86rem/1.6 var(--font-ui); color:#b2b2b2; }
+  .question { padding:1.35rem clamp(1.1rem,3vw,1.8rem); background:#181818; border-left:2px solid var(--accent-ink); }
+  .question h2 { font:400 .88rem/1.5 var(--font-ui); margin:0; color:var(--accent-ink); }
+  .question p { font:400 1.4rem/1.45 var(--font-editorial); margin:.6rem 0 0; }
+  .connections { margin-top:2.2rem; }
+  .connections h2 { font:400 1.8rem/1.2 var(--font-editorial); margin:0 0 .8rem; letter-spacing:-.04em; }
+  .connections ul { padding:0; list-style:none; }
+  .connections li { border-top:1px solid #343434; }
+  .connections a { display:inline-block; padding:.8rem 0; color:#c5c5c5; font-size:.95rem; }
+</style>

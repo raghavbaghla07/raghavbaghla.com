@@ -1,0 +1,23 @@
+---
+import WritingLayout from '../../layouts/WritingLayout.astro';
+import { resourceTemplates } from '../../lib/resource-templates';
+import '../../styles/notebook.css';
+
+export const prerender = true;
+---
+<WritingLayout title="The resource library · Raghav Baghla" description="Free printable study planners, a reading journal, a monthly reflection sheet and a revision tracker.">
+  <div class="nb-shell">
+    <header class="nb-hero"><span class="nb-label">Resources</span><h1>The resource library.</h1><p>A few pages to take away. Print a worksheet for your desk or keep a digital copy for your next session.</p></header>
+    <section class="nb-region"><div><h2>Printables</h2><p>Open a sheet to print it or save a PDF from your browser.</p></div>
+      <ul class="nb-list">
+        <li><a href="/fieldnotes/revision-sheet/"><h3>Active recall &amp; revision sheet</h3><p>Explain a topic from memory, check the gaps and pick a question for next time.</p></a></li>
+        {resourceTemplates.map(template => <li><a href={`/resources/${template.slug}/`}><h3>{template.title}</h3><p>{template.summary}</p></a></li>)}
+      </ul>
+    </section>
+    <section class="nb-region"><h2>Downloads</h2><div><h3>Revision tracker</h3><p>A spreadsheet for recording a topic, the question you practised, what you missed and when to revisit it. Open the CSV in Excel, Sheets or Numbers.</p><a class="nb-link" href="/downloads/revision-tracker.csv" download>Download the tracker (CSV)</a></div></section>
+    <section class="nb-region"><h2>Study tools</h2><ul class="nb-list">
+      <li><a href="/study/"><h3>Your study dashboard</h3><p>Keep your study time, syllabus progress and exam countdown in this browser.</p></a></li>
+      <li><a href="/study/score-calculator/"><h3>Negative marking calculator</h3><p>Check the score on a practice paper with your own marking scheme.</p></a></li>
+    </ul></section>
+  </div>
+</WritingLayout>

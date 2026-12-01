@@ -72,11 +72,25 @@ const tools = [
               <label for="post-title" class="sr-only">Article title</label><input id="post-title" class="title-input" placeholder="Your next great thought…" maxlength="160" autocomplete="off" />
               <div id="cover-preview" class="cover-preview" hidden></div><div id="post-body"></div>
               <div class="document-footer"><span id="word-count">0 words</span><span id="character-count">0 / 100,000 characters</span><span class="shortcut-hint">Ctrl / ⌘ + S to save</span></div>
+              <div class="details-fields">
+                <label for="collection">Publish in</label>
+                <select id="collection"><option value="">Writing</option><option value="products">Things I use</option><option value="learning">Raghav’s Notebook</option></select>
+                <div id="product-options" hidden>
+                  <p class="secondary small">Why did you buy it? How does it fit into your day? Would you buy it again?</p>
+                  <label for="affiliate-url">Affiliate link (optional)</label>
+                  <input id="affiliate-url" type="url" maxlength="2048" placeholder="https://" />
+                  <p class="secondary small">A commission disclosure appears beside the link.</p>
+                </div>
+              </div>
               <details class="article-details"><summary>Article details <span>Summary & tags</span></summary><div class="details-fields"><label for="article-summary">Short summary</label><textarea id="article-summary" rows="3" maxlength="320" placeholder="A short introduction for readers and search results."></textarea><label for="article-tags">Tags</label><input id="article-tags" maxlength="327" placeholder="Books, Learning, Ideas" /><p class="secondary small">Separate with commas · up to 8 tags, 40 characters each.</p></div></details>
               <details id="images-panel" class="article-details"><summary>Images <span id="image-count">0 / 20</span></summary><div class="details-fields"><label for="image-upload" class="upload-label">Upload images</label><input id="image-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple /><p class="secondary small">JPEG, PNG or WebP · 8 MB each. Select “Insert” to place an image in your article.</p><div id="image-list" class="image-list" aria-label="Attached images"></div></div></details>
             </fieldset>
           </form>
           <div class="post-management"><div><a id="live-post-link" href="/writing/" hidden>View published article ↗</a><button type="button" id="unpublish-button" class="text-button" hidden>Unpublish</button><button type="button" id="delete-article" class="text-button" hidden>Delete article</button></div><div><button type="button" id="copy-button" class="text-button">Copy text</button><button type="button" id="export-button" class="text-button">Download backup</button></div></div>
+          <details class="article-details" id="published-cards" hidden>
+            <summary>Download social cards <span>PNG</span></summary>
+            <div class="details-fields">{['Landscape','Square','Story'].map(label => <a data-card-format={label.toLowerCase()}>{label}</a>)}</div>
+          </details>
           <p class="studio-footnote">Autosaved privately. Only Publish or Update makes your changes public.</p>
           <section id="comment-review" class="comment-review" aria-labelledby="review-heading" hidden><div class="review-heading"><h2 id="review-heading">Article comments</h2><button type="button" data-review-refresh>Refresh comments</button></div><p class="secondary small">Approve a comment to show it publicly. Hide removes it from public view and keeps it here for review.</p><p class="secondary small" data-review-status role="status" aria-live="polite"></p><div data-review-list></div><div class="review-comment-actions"><button type="button" data-review-previous disabled>Previous comments</button><button type="button" data-review-next disabled>Next comments</button></div></section>
           </div>

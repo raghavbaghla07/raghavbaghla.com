@@ -1,0 +1,28 @@
+---
+import WritingLayout from '../layouts/WritingLayout.astro';
+import CollectionIntro from '../components/CollectionIntro.astro';
+import '../styles/collections.css';
+---
+<WritingLayout title="The Workshop · Projects by Raghav Baghla" description="Explore the publishing studio behind this website, Raghav’s Telegram study notebook, and a short interactive Emmet explainer.">
+  <CollectionIntro title="The Workshop">
+    <p>Software and small experiments I can put in someone else’s hands.</p>
+  </CollectionIntro>
+  <section class="project">
+    <div class="copy"><p class="kind">Website &amp; publishing studio</p><h2>raghavbaghla.com</h2><p>I built a place to write, save drafts, preview a piece, and put it on the web. When an essay is ready, the same studio publishes it to The Afterthoughts and sends it to email subscribers.</p><div class="links"><a href="https://github.com/raghavbaghla07/raghavbaghla.com">View the source</a><a href="/writing/">Read the journal</a></div></div>
+  </section>
+  <section class="project">
+    <div class="copy"><p class="kind">Telegram bot</p><h2>Raghav’s Notebook</h2><p>I wanted a quick way to find my exam notes again. In the notebook you pick a subject and browse the material in Telegram, right where you’re already reading.</p><div class="links"><a href="https://t.me/RaghavNotebookBot">Try the notebook</a><a href="/notebook/">Browse the study notes</a></div></div>
+  </section>
+  <section class="project">
+    <div class="copy"><p class="kind">Video &amp; interactive example</p><h2>Emmet, explained</h2><p>A short demonstration of how a few keystrokes turn into an HTML list. Try the abbreviation in the gallery, then watch the original reel.</p><div class="links"><a href="/creatives/">Open the explainer</a></div></div>
+  </section>
+</WritingLayout>
+<style>
+  .project { display:grid; grid-template-columns:minmax(0,44rem); gap:clamp(1.5rem,7vw,6rem); align-items:center; padding:clamp(1.75rem,4vw,3.5rem) 0; border-top:1px solid #484848; }
+  .copy p { color:#bcbcbc; margin:.75rem 0 0; }
+  .copy .kind { color:var(--accent-ink); font-size:.85rem; margin:0 0 .7rem; }
+  h2 { margin:0; font:400 clamp(2rem,4vw,3.4rem)/1.1 var(--font-editorial); letter-spacing:-.035em; overflow-wrap:anywhere; }
+  .links { display:flex; flex-wrap:wrap; gap:0 1.5rem; margin-top:.5rem; }
+  .links a { min-height:44px; display:inline-flex; align-items:center; font-size:.9rem; color:var(--accent-ink); }
+  @media(max-width:650px) { .project { grid-template-columns:1fr; } }
+</style>

@@ -28,6 +28,13 @@ const authPanel = get('auth-panel'), workspace = get('workspace'), title = get<H
 const fields = get<HTMLFieldSetElement>('composer-fields'), notice = get('notice'), saveStatus = get('save-status');
 const preview = get<HTMLDialogElement>('preview-dialog'), confirmation = get<HTMLDialogElement>('confirm-dialog'), recovery = get('recovery-panel');
 const summary = get<HTMLTextAreaElement>('article-summary'), tags = get<HTMLInputElement>('article-tags');
+const collection = get<HTMLSelectElement>('collection');
+const affiliate = get<HTMLInputElement>('affiliate-url');
+function collectionFields(): Pick<ArticleContent, 'collection' | 'affiliateUrl'> {
+    const kind = collection.value;
+    if (kind !== 'products' && kind !== 'learning') return {};
+    return { collection: kind, ...(kind === 'products' && affiliate.value.trim() ? { affiliateUrl: affiliate.value.trim() } : {}) };
+}
 let ownerId = '', currentId: string = crypto.randomUUID(), revision = 0, generation = 0;
 let dirty = false, busy = false, blockedByConflict = false, draftFilter = 'all';
 let drafts: Draft[] = [], published: PublishedPost[] = [], images: PostImage[] = [];
@@ -70,7 +77,10 @@ function input(): DraftInput {
     const tagValues = tags.value.split(',').map(value => value.trim()).filter(Boolean);
     if (tagValues.length > 8 || tagValues.some(value => Array.from(value).length > 40))
         throw new Error('Use up to 8 tags, with up to 40 characters each.');
-    const article: ArticleContent = { version: 1, doc: editor.getJSON() as ArticleNode, summary: summary.value.trim(), tags: [...new Set(tagValues)], cover };
+    const { affiliateUrl } = collectionFields();
+    if (affiliateUrl && (!/^https:\/\//i.test(affiliateUrl) || !safeLink(affiliateUrl)))
+        throw new Error('Enter a valid HTTPS affiliate link or leave it blank.');
+    const article: ArticleContent = { version: 1, ...collectionFields(), doc: editor.getJSON() as ArticleNode, summary: summary.value.trim(), tags: [...new Set(tagValues)], cover };
     const documentProblem = validateArticleDocument(article.doc);
     if (documentProblem)
         throw new Error(documentProblem);
@@ -88,7 +98,28 @@ function ask(heading: string, description: string, action: string): Promise<bool
     return new Promise(resolve => { const finish = (result: boolean) => { confirmation.close(); get('confirm-cancel').removeEventListener('click', cancel); get('confirm-proceed').removeEventListener('click', proceed); confirmation.removeEventListener('cancel', cancel); resolve(result); }; const cancel = () => finish(false), proceed = () => finish(true); get('confirm-cancel').addEventListener('click', cancel); get('confirm-proceed').addEventListener('click', proceed); confirmation.addEventListener('cancel', cancel); });
 }
 async function mayLeave() { return !dirty || await ask('Leave unsaved changes?', 'These changes have not been saved. Copy or download your article before switching.', 'Discard changes'); }
-function renderPublishedState() { const post = published.find(item => item.id === currentId); get('post-status').textContent = post ? 'Published · edits private' : 'Private draft'; get('publish-button').textContent = post ? 'Update article ↗' : 'Publish ↗'; get('unpublish-button').hidden = !post; get('delete-article').hidden = revision === 0; const link = get<HTMLAnchorElement>('live-post-link'); link.hidden = !post; link.href = post ? `/writing/${encodeURIComponent(post.slug)}/` : '/writing/'; commentReview.show(post?.id ?? null); }
+function renderPublishedState() {
+    const post = published.find(item => item.id === currentId);
+    get('post-status').textContent = post ? 'Published · edits private' : 'Private draft';
+    get('publish-button').textContent = post ? 'Update article ↗' : 'Publish ↗';
+    get('unpublish-button').hidden = !post;
+    get('delete-article').hidden = revision === 0;
+    const link = get<HTMLAnchorElement>('live-post-link');
+    link.hidden = !post;
+    link.href = post ? `/writing/${encodeURIComponent(post.slug)}/` : '/writing/';
+    const cards = get<HTMLDetailsElement>('published-cards');
+    cards.hidden = !post;
+    for (const card of cards.querySelectorAll<HTMLAnchorElement>('[data-card-format]')) {
+        if (post) {
+            card.href = `/cards/${encodeURIComponent(post.slug)}.png?format=${card.dataset.cardFormat}`;
+            card.download = `${post.slug}-${card.dataset.cardFormat}.png`;
+        } else {
+            card.removeAttribute('href');
+            card.removeAttribute('download');
+        }
+    }
+    commentReview.show(post?.id ?? null);
+}
 function renderList() {
     const list = get('draft-list');
     list.replaceChildren();
@@ -250,6 +281,9 @@ async function loadEditor(draft?: Draft) {
     images = (draft?.images ?? []).map(image => ({ ...image }));
     const article = normalizeArticle(draft?.article, draft?.body ?? '', images);
     cover = article.cover;
+    collection.value = article.collection ?? '';
+    affiliate.value = article.affiliateUrl ?? '';
+    get('product-options').hidden = collection.value !== 'products';
     summary.value = article.summary;
     tags.value = article.tags.join(', ');
     title.value = draft?.title ?? '';
@@ -342,6 +376,11 @@ function updateToolbar() {
 editor.on('selectionUpdate', updateToolbar);
 editor.on('transaction', updateToolbar);
 get('post-title').addEventListener('input', markDirty);
+collection.addEventListener('change', () => {
+    get('product-options').hidden = collection.value !== 'products';
+    markDirty();
+});
+affiliate.addEventListener('input', markDirty);
 summary.addEventListener('input', markDirty);
 tags.addEventListener('input', markDirty);
 window.addEventListener('beforeunload', event => { if (dirty || busy || autosave.saving)
@@ -407,6 +446,15 @@ get('preview-button').addEventListener('click', () => {
         const urls = new Map(await Promise.all(images.map(async (image) => [image.path, await getImageUrl(image.path)] as const)));
         const host = get('preview-body');
         host.innerHTML = renderArticle(article, images, path => urls.get(path) || '');
+        if (article.affiliateUrl) {
+            const link = document.createElement('a');
+            link.href = article.affiliateUrl;
+            link.rel = 'sponsored noopener';
+            link.textContent = 'View this product ↗';
+            const disclosure = document.createElement('p');
+            disclosure.textContent = 'I may earn a commission if you buy through this link.';
+            host.append(link, disclosure);
+        }
         if (article.summary) {
             const p = document.createElement('p');
             p.className = 'article-summary';
@@ -425,7 +473,7 @@ get('preview-button').addEventListener('click', () => {
 get('close-preview').addEventListener('click', () => preview.close());
 get('copy-button').addEventListener('click', () => { void navigator.clipboard.writeText([title.value, editor.getText()].filter(Boolean).join('\n\n')).then(() => say('Article text copied.')).catch(() => say('Could not copy automatically. Select your writing and copy it directly.', true)); });
 get('export-button').addEventListener('click', () => { try {
-    const value = { title: title.value, body: editor.getText(), article: { version: 1, doc: editor.getJSON(), summary: summary.value, tags: tags.value.split(',').map(tag => tag.trim()), cover }, images };
+    const value = { title: title.value, body: editor.getText(), article: { version: 1, ...collectionFields(), doc: editor.getJSON(), summary: summary.value, tags: tags.value.split(',').map(tag => tag.trim()), cover }, images };
     const url = URL.createObjectURL(new Blob([createArticleBackup(value)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
@@ -700,6 +748,9 @@ get('sign-out').addEventListener('click', () => {
         drafts = [];
         published = [];
         editor.view.updateState(resetArticleState(editor.state,{type:'doc',content:[{type:'paragraph'}]}));
+        collection.value = '';
+        affiliate.value = '';
+        get('product-options').hidden = true;
         summary.value = '';
         tags.value = '';
         cover = null;
