@@ -5,7 +5,7 @@ import { action, block, dataTable, download, element, note } from './analytics-c
 function cells(row:ArticleRow) {
   return columns.map(([key])=>key==='title' ? row.title : displayMetric(key,row[key]));
 }
-export function articleTable(client:SupabaseClient,range:DateRange) {
+export function articleTable(client:SupabaseClient,range:DateRange,inspect:(a:ArticleRow)=>void) {
   const {root,header}=block('Article performance');
   const controls=element('div',undefined,'analytics-controls');
   const label=element('label','Search articles'), search=element('input');
@@ -49,6 +49,8 @@ export function articleTable(client:SupabaseClient,range:DateRange) {
         : query ? 'No articles match this search.' : 'No published articles or activity in this period.';
       if (!page.rows.length) return;
       const table=dataTable('Article performance',headings,page.rows.map(cells));
+      const body=table.head.closest('table')!.tBodies[0];
+      page.rows.forEach((a,i)=>body.rows[i].cells[0].replaceChildren(action(a.title,()=>inspect(a))));
       for (const [i,[key,name]] of columns.entries()) {
         const th=table.head.cells[i];
         if (key===sort) th.setAttribute('aria-sort',desc?'descending':'ascending');

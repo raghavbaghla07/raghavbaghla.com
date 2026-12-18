@@ -1,14 +1,14 @@
 ---
 import '../styles/analytics.css';
-const sections = ['Overview','Content','Audience','Sources','Notifications'];
+const sections = ['Overview','Daily','Content','Readers','Sources','Engagement','Growth','Publishing'];
 ---
 <section id="analytics-panel" hidden aria-labelledby="analytics-title">
   <header class="analytics-heading">
     <div><h2 id="analytics-title">Analytics</h2><p id="analytics-dates"></p></div>
     <div class="analytics-actions">
       <label>Reporting period<select id="analytics-period">
-        <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
-        <option value="90">Last 90 days</option><option value="custom">Custom dates</option>
+        <option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option><option value="365">Last 365 days</option><option value="custom">Custom dates</option>
       </select></label>
       <button id="analytics-refresh" type="button">Refresh</button>
     </div>

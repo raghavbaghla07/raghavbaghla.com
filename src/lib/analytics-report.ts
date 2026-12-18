@@ -9,7 +9,7 @@ export type Report = {
   metrics:Record<'current'|'previous',Record<Metric,number|null>>;
   trend:Trend[];
   breakdowns:Partial<Record<'channels'|'hosts'|'campaigns'|'devices'|'countries'|'browsers',Breakdown[]>>;
-  time_total:{label:string;total:number;average:number}[];
+  time_total:{page?:string;label:string;total:number;average:number}[];
   time_average:Report['time_total'];
   audience:{new:number;returning:number};
   depth:{level:number;reached:number}[];
@@ -29,9 +29,40 @@ export type ArticleRow = {title:string;id:string} & Record<Exclude<Column,'title
 export type ArticlePage = {total:number;rows:ArticleRow[]};
 export type DateRange = {start:string;end:string};
 export type Cell = string | number;
+export function pageLabel(row:Report['time_total'][number]){
+  return row.page==='books'?'Bookshelf':row.page==='notebook'?'Notebook':row.label;
+}
 
 export const dayMillis = 86_400_000;
 export function isoDay(time:number) { return new Date(time).toISOString().slice(0,10); }
+export function publishingActivity(posts:{published_at:string;title:string}[],range:DateRange){
+  const titles=new Map<string,string[]>();
+  for(const post of posts){
+    const day=isoDay(Date.parse(post.published_at));
+    if(day>=range.start && day<=range.end) titles.set(day,[...(titles.get(day)??[]),post.title]);
+  }
+  const days=[];
+  let streak=0,longest=0,total=0;
+  for(let t=Date.parse(range.start);t<=Date.parse(range.end);t+=dayMillis){
+    const day=isoDay(t),articles=titles.get(day)??[];
+    total+=articles.length;
+    streak=articles.length?streak+1:0;
+    longest=Math.max(streak,longest);
+    days.push({day,articles});
+  }
+  return {days,total,active:titles.size,longest};
+}
+export function dailyRows(trend:Trend[]) {
+  return trend.map((point,i)=>{
+    const week=trend.slice(Math.max(0,i-6),i+1);
+    return {
+      ...point,
+      delta:i ? point.views-trend[i-1].views : null,
+      rolling:i<6 ? null : Number((week.reduce((sum,p)=>sum+p.views,0)/7).toFixed(1)),
+      perBrowser:point.uniques ? Number((point.views/point.uniques).toFixed(2)) : null,
+    };
+  });
+}
 export function formatDate(day:string) {
   return new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T00:00:00Z'));
 }

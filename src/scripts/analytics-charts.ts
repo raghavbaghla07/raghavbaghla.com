@@ -1,4 +1,4 @@
-import { csvText, type Cell, type Trend } from '../lib/analytics-report';
+import { csvText, type Cell } from '../lib/analytics-report';
 
 export function element<K extends keyof HTMLElementTagNameMap>(tag:K, text?:string, className?:string) {
   const node=document.createElement(tag);
@@ -63,7 +63,7 @@ function svgNode<K extends keyof SVGElementTagNameMap>(tag:K,attributes:Record<s
   for (const [name,value] of Object.entries(attributes)) node.setAttribute(name,String(value));
   return node;
 }
-export function trendChart(title:string,trend:Trend[],keys:[keyof Omit<Trend,'day'>,keyof Omit<Trend,'day'>],labels:[string,string]) {
+export function trendChart<K extends string>(title:string,trend:({day:string}&Record<K,number>)[],keys:[K,K],labels:[string,string],publications?:Map<string,string>) {
   const {root,header}=block(title);
   const headings=['Bucket start (UTC)',...labels];
   const rows=trend.map(point=>[point.day,...keys.map(key=>point[key])]);
@@ -90,8 +90,45 @@ export function trendChart(title:string,trend:Trend[],keys:[keyof Omit<Trend,'da
   }
   const legend=element('div',undefined,'analytics-legend');
   for (const name of labels) legend.append(element('span',name));
+  if(publications && trend.some(d=>publications.has(d.day))){
+    legend.append(element('small','● Published'));
+    trend.forEach((d,i)=>{
+      if(publications.has(d.day)) svg.append(svgNode('circle',{cx:x(i),cy:y(d[keys[0]]),r:4,fill:'#c3df98',stroke:'#181818'}));
+    });
+  }
   const details=element('details');
   details.append(element('summary','View chart data'),dataTable(title,headings,rows).wrap);
-  root.append(legend,svg,details);
+  const readout=note('');
+  readout.setAttribute('aria-live','polite');
+  const guide=svgNode('line',{y1:top,y2:bottom,stroke:'#c6dfad','stroke-width':1});
+  svg.append(guide);
+  let index=trend.length-1;
+  function highlight(i:number){
+    index=Math.min(trend.length-1,Math.max(0,i));
+    guide.setAttribute('x1',String(x(index)));guide.setAttribute('x2',String(x(index)));
+    const post=publications?.get(trend[index].day);
+    readout.textContent=trend[index].day+' · '+keys.map((key,n)=>labels[n]+' '+trend[index][key].toLocaleString()).join(' · ')+(post?' · Published '+post:'');
+  }
+  svg.setAttribute('tabindex','0');
+  svg.setAttribute('preserveAspectRatio','none');
+  svg.addEventListener('pointermove',event=>{
+    const bounds=svg.getBoundingClientRect();
+    highlight(Math.round(((event.clientX-bounds.left)/bounds.width*640-left)/(right-left)*(trend.length-1)));
+  });
+  svg.addEventListener('keydown',event=>{
+    if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+      event.preventDefault();highlight(index+(event.key==='ArrowRight'?1:-1));
+    }
+  });
+  highlight(index);
+  root.append(legend,svg,readout,details);
   return root;
+}
+
+export function sparkline(values:(number|null)[]){
+  const svg=svgNode('svg',{viewBox:'0 0 120 26',class:'analytics-spark','aria-hidden':'true',preserveAspectRatio:'none'});
+  const max=Math.max(1,...values.map(v=>v??0));
+  const points=values.map((v,i)=>v===null?'':(i===0||values[i-1]===null?'M':'L')+(i*120/Math.max(1,values.length-1))+','+(24-22*v/max)).join(' ');
+  svg.append(svgNode('path',{d:points,stroke:'currentColor',fill:'none','stroke-width':1.6,'vector-effect':'non-scaling-stroke'}));
+  return svg;
 }

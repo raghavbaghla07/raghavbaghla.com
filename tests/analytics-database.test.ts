@@ -13,6 +13,7 @@ test('dashboard reports enforce ownership, count distinct browsers, and retain c
     await db.exec(await file('./fixtures/seed-analytics.sql'));
     const owner = crypto.randomUUID();
     await db.query('insert into public.rb_studio_owners values ($1)',[owner]);
+    await assert.rejects(db.exec('select public.rb_reader_insights(current_date,current_date)'),/Owner access/);
     await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
     await db.exec("set timezone='UTC'; set role authenticated");
     const {rows:[{r}]} = await db.query<{r: {metrics:{current:{views:number;uniques:number;subscribers:number}},trend:{views:number;uniques:number}[],
@@ -49,6 +50,19 @@ test('dashboard reports enforce ownership, count distinct browsers, and retain c
     assert.deepEqual(exact.trend,[{day:'2002-01-07',views:2,uniques:1,likes:0,comments:0}]);
     assert.equal(exact.metrics.current.average,40); assert.equal(exact.metrics.current.rate,50);
     assert.equal(exact.metrics.previous.views,1); assert.deepEqual(exact.audience,{new:0,returning:1});
+    const details=await scalar<{daily:unknown[];frequency:number[];quality:{dimension:string;finished:number}[];
+      retention:{eligible:number;returned:number}[];hours:{zone:string;hour_of_day:number;views:number}[]}>(
+      "select public.rb_reader_insights('2002-01-05','2002-01-08') v");
+    assert.equal(details.daily.length,4);
+    assert.deepEqual(details.frequency,[0,1,0]);
+    assert.equal(details.quality.find(q=>q.dimension==='total')?.finished,1);
+    assert.ok(details.retention.every(r=>r.eligible===1 && r.returned===1));
+    assert.ok(details.hours.some(h=>h.zone==='Asia/Kolkata' && h.hour_of_day===5 && h.views===3));
+    assert.ok(!JSON.stringify(details).includes(visitor));
+    for(const page of ['books','notebook']){
+      await db.query("select public.rb_visit(gen_random_uuid(),$1,$2,null,10,0,'Direct',null,null)",[visitor,page]);
+    }
+    await assert.rejects(db.query("select public.rb_visit(gen_random_uuid(),$1,'studio',null,10,0,'Direct',null,null)",[visitor]),/Invalid measurement/);
     await db.exec('set role service_role');
     const measure = (seconds:number,depth:number) => db.query(
       "select public.rb_measure($1,$2,'article',$3,$4,$5,'google.com',$6,'https://example.org/path?token=private',2,'IN','Mobile','Safari',null,null,true,true)",
