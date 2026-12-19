@@ -10,14 +10,13 @@ const result = await client?.from('rb_posts')
   .order('published_at', { ascending: false });
 const works = (result?.data ?? []) as PublishedPost[];
 const emmetPost = 'https://www.linkedin.com/posts/raghavbaghla07_%F0%9D%9F%AC%F0%9D%9F%AD-%F0%9D%97%98%F0%9D%97%BA%F0%9D%97%BA%F0%9D%97%B2%F0%9D%98%81-homework-series-namaste-activity-7417573777326403585--p6x';
-const reel = 'https://www.instagram.com/reel/DThoWlCEv6o/';
 ---
-<WritingLayout title="Creatives · Raghav Baghla" description="Browse Raghav’s visual work and watch his Emmet explainer.">
+<WritingLayout title="Creatives · Raghav Baghla" description="Browse Raghav’s visual work and try his interactive Emmet demo.">
   <header class="mast">
     <h1>Creatives<span>.</span></h1>
     <a class="quiet-link" href="https://www.linkedin.com/in/raghavbaghla07/recent-activity/all/">My LinkedIn archive <span aria-hidden="true">↗</span></a>
   </header>
-  <section class="emmet" aria-labelledby="emmet-title">
+  <section id="emmet" class="emmet" aria-labelledby="emmet-title">
     <div class="specimen">
       <div class="sample-head"><span>Emmet</span><span>HTML</span></div>
       <details>
@@ -29,10 +28,10 @@ const reel = 'https://www.instagram.com/reel/DThoWlCEv6o/';
       </details>
     </div>
     <div class="copy">
-      <p class="medium">Video explainer</p>
+      <p class="medium">Interactive demo</p>
       <h2 id="emmet-title">Emmet, explained.</h2>
       <p>You know how one word can remind a friend of an entire story? That’s how I think of Emmet. A tiny abbreviation tells your editor exactly what to write.</p>
-      <div class="links"><a href={reel}>Watch the original reel <span aria-hidden="true">↗</span></a><a href={emmetPost}>Read the post <span aria-hidden="true">↗</span></a></div>
+      <div class="links"><a href={emmetPost}>Read the post on LinkedIn <span aria-hidden="true">↗</span></a></div>
     </div>
   </section>
   {result?.error && <p role="status">More work is temporarily unavailable.</p>}
