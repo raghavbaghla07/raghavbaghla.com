@@ -126,6 +126,18 @@ test('only confirmed readers receive the first publication and unsubscribing can
     assert.deepEqual(await followWithWelcome('welcome@example.com'), welcome);
     await db.query('select public.rb_record_welcome_sent($1)',[welcome.welcome_token]);
     assert.deepEqual(await followWithWelcome('welcome@example.com'), {active:true,welcome_token:null});
+    await db.exec('reset role');
+    await migrate('202612180003_welcome_claim.sql');
+    await db.exec('set role anon');
+    await assert.rejects(followWithWelcome('retry@example.com'), /permission/i);
+    await db.exec('set role service_role');
+    const claimWelcome = await followWithWelcome('retry@example.com');
+    assert.ok(claimWelcome.welcome_token);
+    assert.deepEqual(await followWithWelcome('retry@example.com'), {active:true,welcome_token:null});
+    await db.exec("reset role; update public.rb_email_subscriptions set welcome_claimed_at=now()-interval '16 minutes' where email='retry@example.com'; set role service_role");
+    assert.deepEqual(await followWithWelcome('retry@example.com'), claimWelcome);
+    await db.query('select public.rb_record_welcome_sent($1)',[claimWelcome.welcome_token]);
+    assert.deepEqual(await followWithWelcome('retry@example.com'), {active:true,welcome_token:null});
   } finally {
     await db.close();
   }

@@ -122,7 +122,7 @@ export function hours(extra:Insights){
       col.onfocus=col.onpointerenter=()=>legend.textContent=label;
       return col;
     }));
-    legend.textContent=peak?'Peak hour · '+values.indexOf(peak)+':00 · '+peak+' views':'No visits in this period.';
+    legend.textContent=peak?'Peak hour · '+String(values.indexOf(peak)).padStart(2,'0')+':00 · '+peak+' views':'No visits in this period.';
   }
   zone.onchange=draw;draw();header.append(zone);
   root.append(graph,legend,note('Hours use the selected time zone. Reporting dates stay in UTC.'));

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { getSecret } from 'astro:env/server';
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
@@ -18,7 +19,10 @@ async function dispatch(site: URL | undefined) {
 
 export const GET: APIRoute = ({ request, site }) => {
   const secret = getSecret('CRON_SECRET');
-  if (!secret || request.headers.get('authorization') !== 'Bearer ' + secret) return forbidden();
+  if (!secret) return forbidden();
+  const expected = Buffer.from('Bearer ' + secret);
+  const provided = Buffer.from(request.headers.get('authorization') ?? '');
+  if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) return forbidden();
   return dispatch(site);
 };
 

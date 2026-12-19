@@ -74,13 +74,13 @@ function input(): DraftInput {
     const rawText = editor.getText({ blockSeparator: '\n\n' });
     if (Array.from(rawText).length > 100000)
         throw new Error('Keep the article within 100,000 characters. Your writing is still here; shorten it before saving.');
-    const tagValues = tags.value.split(',').map(value => value.trim()).filter(Boolean);
+    const tagValues = [...new Set(tags.value.split(',').map(value => value.trim()).filter(Boolean))];
     if (tagValues.length > 8 || tagValues.some(value => Array.from(value).length > 40))
         throw new Error('Use up to 8 tags, with up to 40 characters each.');
     const { affiliateUrl } = collectionFields();
     if (affiliateUrl && (!/^https:\/\//i.test(affiliateUrl) || !safeLink(affiliateUrl)))
         throw new Error('Enter a valid HTTPS affiliate link or leave it blank.');
-    const article: ArticleContent = { version: 1, ...collectionFields(), doc: editor.getJSON() as ArticleNode, summary: summary.value.trim(), tags: [...new Set(tagValues)], cover };
+    const article: ArticleContent = { version: 1, ...collectionFields(), doc: editor.getJSON() as ArticleNode, summary: summary.value.trim(), tags: tagValues, cover };
     const documentProblem = validateArticleDocument(article.doc);
     if (documentProblem)
         throw new Error(documentProblem);
@@ -145,10 +145,28 @@ function renderList() {
         list.append(button);
     }
 }
-async function refresh() { if (!client)
-    return; const [d, p] = await Promise.all([client.from('rb_drafts').select('*').order('updated_at', { ascending: false }), client.from('rb_posts').select('*').order('published_at', { ascending: false })]); if (d.error)
-    throw d.error; if (p.error)
-    throw p.error; drafts = d.data as Draft[]; published = p.data as PublishedPost[]; renderList(); renderPublishedState(); }
+async function refresh() {
+    if (!client) return;
+    const db = client;
+    async function allRows<T>(table: 'rb_drafts' | 'rb_posts', order: string) {
+        const rows: T[] = [];
+        const size = 500;
+        for (;;) {
+            const { data, error } = await db.from(table).select('*')
+                .order(order, { ascending: false }).order('id')
+                .range(rows.length, rows.length + size - 1);
+            if (error) throw error;
+            rows.push(...data as T[]);
+            if (data.length < size) return rows;
+        }
+    }
+    [drafts, published] = await Promise.all([
+        allRows<Draft>('rb_drafts', 'updated_at'),
+        allRows<PublishedPost>('rb_posts', 'published_at'),
+    ]);
+    renderList();
+    renderPublishedState();
+}
 async function getImageUrl(path: string) { if (!client)
     return ''; const cached = imageUrls.get(path); if (cached && cached.expires > Date.now())
     return cached.url; const result = await client.storage.from('rb-studio-images').createSignedUrl(path, 3600); if (result.error)

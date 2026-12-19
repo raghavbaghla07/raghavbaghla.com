@@ -1,11 +1,12 @@
-import { browserOptOut, linkDestination, measurementHost } from '../lib/readership';
+import { browserOptOut, linkDestination, referrerSource } from '../lib/readership';
 
 function measure() {
   if (browserOptOut(navigator)) return;
   const article = document.querySelector<HTMLElement>('[data-read-post]');
   const body = article?.querySelector<HTMLElement>('.article-content');
   const path = location.pathname.replace(/\/$/, '');
-  const page = article ? 'article' : path === '/writing' ? 'archive' : path === '' ? 'home' : null;
+  const page = article ? 'article' : path === '/writing' ? 'archive' : path === '' ? 'home'
+    : path==='/books' ? 'books' : path==='/notebook' ? 'notebook' : null;
   if (!page) return;
   let visitor: string = crypto.randomUUID();
   try {
@@ -15,7 +16,7 @@ function measure() {
   } catch {}
   const id = crypto.randomUUID();
   const post = article?.dataset.readPost ?? null;
-  const source = document.referrer ? measurementHost(new URL(document.referrer).hostname) ?? 'Unknown' : 'Direct';
+  const source = referrerSource(document.referrer);
   const query = new URLSearchParams(location.search);
   const campaign = query.get('utm_campaign');
   const medium = query.get('utm_medium');
@@ -59,7 +60,7 @@ function measure() {
   body?.addEventListener('click', recordClick);
   body?.addEventListener('auxclick', event => { if (event.button === 1) recordClick(event); });
   const form = article?.querySelector<HTMLFormElement>('.email-subscription form');
-  form?.querySelector('button[type=submit]')?.addEventListener('click', () => send(null,null,true));
+  form?.addEventListener('submit', () => send(null,null,true));
   form?.addEventListener('formdata', (event: FormDataEvent) => {
     if (browserOptOut(navigator)) return;
     event.formData.set('visit', id);

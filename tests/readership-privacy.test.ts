@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { audienceLabels, browserOptOut, campaignLabels, linkDestination, measurementHost, optedOut } from '../src/lib/readership.ts';
+import { audienceLabels, browserOptOut, campaignLabels, linkDestination, measurementHost, optedOut, referrerSource } from '../src/lib/readership.ts';
+
+test('referrers retain only valid hostnames and tolerate malformed URLs', () => {
+  assert.equal(referrerSource(''), 'Direct');
+  assert.equal(referrerSource('https://['), 'Unknown');
+  assert.equal(referrerSource('https://Example.org/path?q=private'), 'example.org');
+});
 
 test('both browser and HTTP privacy signals suppress measurement', () => {
   assert.equal(browserOptOut({ doNotTrack:null, globalPrivacyControl:true }),true);

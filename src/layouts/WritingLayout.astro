@@ -3,8 +3,8 @@ import '../styles/fonts.css';
 import ContactFooter from '../components/ContactFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import '../styles/article.css';
-const { title = 'Writing · Raghav Baghla', description = 'Thoughts, learnings, and notes by Raghav Baghla.', article = false, image, publishedAt, canonicalPath = Astro.url.pathname, noindex = false, wide = false } = Astro.props;
-const canonical = new URL(canonicalPath, Astro.site).href;
+const { title = 'Writing · Raghav Baghla', description = 'Thoughts, learnings, and notes by Raghav Baghla.', article = false, image, publishedAt, canonicalPath = Astro.url.pathname, collectionBreadcrumb, noindex = false, wide = false } = Astro.props;
+const canonical = canonicalPath === null ? undefined : new URL(canonicalPath, Astro.site).href;
 const articleSchema = article ? {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
@@ -21,7 +21,7 @@ const pageSchemas: Record<string,unknown>[] = Astro.url.pathname === '/' ? [auth
 if (Astro.url.pathname.replace(/\/$/, '') === '/about') pageSchemas.push(author);
 if (articleSchema) pageSchemas.push(articleSchema);
 if (articleSchema) {
-  const collection = Astro.url.pathname.startsWith('/books/') ? ['The Bookshelf','/books/'] : ['Writing','/writing/'];
+  const collection = collectionBreadcrumb ?? (Astro.url.pathname.startsWith('/books/') ? ['The Bookshelf','/books/'] : ['Writing','/writing/']);
   const trail = [['Home', rootUrl], [collection[0], new URL(collection[1], rootUrl).href], [articleSchema.headline, canonical]];
   pageSchemas.push({ '@type':'BreadcrumbList', itemListElement:trail.map(([name,item], index) => ({ '@type':'ListItem', position:index+1, name, item })) });
 }
@@ -38,14 +38,14 @@ if (articleSchema) {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={article ? 'article' : 'website'} />
-    <meta property="og:url" content={canonical} />
+    {canonical && <meta property="og:url" content={canonical} />}
     <meta property="og:site_name" content="Raghav Baghla" />
     {image && <meta property="og:image" content={new URL(image, Astro.site).href} />}
     {article && <meta property="article:author" content="Raghav Baghla" />}
     {publishedAt && <meta property="article:published_time" content={publishedAt} />}
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="canonical" href={canonical} />
+    {canonical && <link rel="canonical" href={canonical} />}
     <link rel="alternate" type="application/rss+xml" title="The Afterthoughts" href="/feed.xml" />
     {pageSchemas.length > 0 && <script type="application/ld+json" set:html={JSON.stringify({ '@context':'https://schema.org', '@graph':pageSchemas }).replace(/</g, '\\u003c')} />}
     <title>{title}</title>

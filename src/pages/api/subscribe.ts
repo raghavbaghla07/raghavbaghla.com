@@ -16,13 +16,15 @@ export const POST: APIRoute = async ({ request, url, site }) => {
   const client = subscriptionClient();
   if (!emailConfigured() || !client || !site) return respond('unavailable');
   try {
-    const fields = await request.formData();
+    const raw = await request.text();
+    if (Buffer.byteLength(raw, 'utf8') > 2048) return respond('invalid');
+    const fields = new URLSearchParams(raw);
     const topic = fields.get('topic');
     if (topic !== null && topic !== 'afterthoughts') return respond('invalid');
     const email = String(fields.get('email') ?? '').trim().toLowerCase();
     if (email.length > 254 || email.split('@')[0].length > 64 || !emailPattern.test(email)) return respond('invalid');
 
-    const ip = request.headers.get('x-vercel-forwarded-for') ?? 'local';
+    const ip = request.headers.get('x-vercel-forwarded-for')?.split(',', 1)[0].trim() || 'local';
     const sender = createHash('sha256').update(getSecret('CRON_SECRET') + ':' + ip).digest('hex');
     const visit = fields.get('visit'), visitor = fields.get('visitor');
     const attribute = !optedOut(request.headers) && validSubscriptionToken(visit) && validSubscriptionToken(visitor);

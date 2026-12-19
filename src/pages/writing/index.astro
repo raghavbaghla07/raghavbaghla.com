@@ -32,7 +32,7 @@ if (unavailable) Astro.response.status = 503;
 if (missing) Astro.response.status = 404;
 Astro.response.headers.set('Cache-Control','no-store');
 ---
-<WritingLayout canonicalPath={pageHref(page)} title={`The Afterthoughts${page > 1 ? ` · Page ${page}` : ''} · Raghav Baghla`} description="Essays by Raghav Baghla on books, study, and the things that stay with him.">
+<WritingLayout canonicalPath={missing ? null : pageHref(page)} title={`The Afterthoughts${page > 1 ? ` · Page ${page}` : ''} · Raghav Baghla`} description="Essays by Raghav Baghla on books, study, and the things that stay with him.">
   <header class="journal-intro">
     <h1>The Afterthoughts<span>.</span></h1>
     <p>What I take from the books I read and the things I try.</p>

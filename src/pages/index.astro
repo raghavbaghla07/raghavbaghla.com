@@ -17,7 +17,6 @@ const linkedin = 'https://www.linkedin.com/in/raghavbaghla07';
     </div>
   </section>
 
-  <div class="reading-stop">
   <section class="panel" id="collections" aria-labelledby="desk">
     <h2 id="desk">From my desk.</h2>
     <div class="cards">{cards.map(card => <a class="card" href={card.href}>
@@ -25,92 +24,51 @@ const linkedin = 'https://www.linkedin.com/in/raghavbaghla07';
     </a>)}</div>
   </section>
 
-  </div>
-
-  <div class="reading-stop work-stop">
   <section class="panel experience" aria-labelledby="experience-title">
     <div><h2 id="experience-title">Experience.</h2><a class="outline" href={linkedin}>View LinkedIn profile</a></div>
     <div class="employer"><h3>Innow8</h3>
       <ol class="timeline" aria-label="Roles at Innow8, most recent first">
-        <li><span class="marker" aria-hidden="true"></span><h4>Software Engineer</h4><p>October 2026 – present</p></li>
+        <li><h4>Software Engineer</h4><p>October 2026 – present</p></li>
         <li><h4>Software Engineer Intern</h4><p>April – September 2026</p></li>
       </ol>
     </div>
   </section>
 
-  </div>
-
   <footer slot="footer" class="panel contact" id="contact" aria-labelledby="contact-title">
     <h2 id="contact-title">Get in touch.</h2>
-    <a class="email" href="mailto:hello@raghavbaghla.com"><JournalIcon name="mail" />hello@raghavbaghla.com</a>
+    <a class="email" href="mailto:hello@raghavbaghla.com"><JournalIcon name="mail" /><span>hello@raghavbaghla.com</span></a>
     <nav aria-label="Social profiles"><a href={linkedin}>LinkedIn</a><a href="https://www.instagram.com/raghavbaghla23">Instagram</a><a href="https://youtube.com/@raghavbaghla07">YouTube</a><a href="https://t.me/RaghavNotebookBot">Telegram</a></nav>
     <small>© {new Date().getFullYear()} Raghav Baghla</small>
   </footer>
 </WritingLayout>
 <script>
-  const timeline = document.querySelector<HTMLOListElement>('.timeline');
   const intro = document.querySelector<HTMLElement>('.intro-copy');
-  const collection = document.querySelector<HTMLElement>('#collections')!;
-  const cardGrid = collection.querySelector<HTMLElement>('.cards')!;
-  const experience = document.querySelector<HTMLElement>('.experience')!;
-  const contact = document.querySelector<HTMLElement>('#contact')!;
-  const contactItems = Array.from(contact.querySelectorAll<HTMLElement>('h2, .email, nav a, small'));
+  const collection = document.querySelector<HTMLElement>('#collections');
   const clamp = (value:number) => Math.max(0, Math.min(1, value));
   const ease = (value:number) => { const t = clamp(value); return t * t * (3 - 2 * t); };
   const cards = Array.from(document.querySelectorAll<HTMLElement>('.card'));
-  if (timeline) {
-    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-    const stackedCards = matchMedia('(max-width:720px)');
+  if (intro && collection) {
+    const motion = matchMedia('(width > 720px) and (prefers-reduced-motion: no-preference)');
     let pending = false;
-    function measurePanels() {
-      const room = innerHeight - experience.offsetHeight;
-      experience.style.setProperty('--pin-top', Math.min(0, room) + 'px');
-      schedule();
-    }
-    function draw() {
+    const draw = () => {
       pending = false;
+      if (!motion.matches) return;
       // Measure before changing any styles to avoid forcing layout between scroll updates.
-      const grid = cardGrid.getBoundingClientRect();
       const collectionTop = collection.getBoundingClientRect().top / innerHeight;
       const cardTops = cards.map(card => card.getBoundingClientRect().top / innerHeight);
-      const pinnedDistance = experience.getBoundingClientRect().top - experience.parentElement!.getBoundingClientRect().top;
-      const first = timeline!.firstElementChild!.getBoundingClientRect().top + 12 - pinnedDistance;
-      const contactHeadingTop = contactItems[0].getBoundingClientRect().top / innerHeight;
-      const remaining = (document.documentElement.scrollHeight - innerHeight - scrollY) / innerHeight;
 
       // Crossfade as the incoming section travels from the lower edge toward the centre.
-      intro?.style.setProperty('--intro-opacity', String(ease((collectionTop - .38) / .54)));
+      intro.style.setProperty('--intro-opacity', String(ease((collectionTop - .38) / .54)));
       for (const [index, card] of cards.entries()) {
-        const offset = stackedCards.matches ? 0 : index * .065;
-        const entry = .99 - cardTops[index] - offset;
+        const entry = .99 - cardTops[index] - index * .065;
         card.style.setProperty('--entry', String(ease(entry / .15)));
       }
-      const bottom = grid.bottom / innerHeight;
-      const fadeDistance = Math.min(.28, grid.height / innerHeight * .65);
-      const cardsRemaining = clamp((bottom - .12) / fadeDistance);
-      collection.style.setProperty('--cards-opacity', String(cardsRemaining));
-      // Introduce the timeline while the outgoing cards are still on screen.
-      const scene = .98 - first / innerHeight;
-      experience.style.setProperty('--intern-opacity', String(clamp(scene / .12)));
-      experience.style.setProperty('--progress', String(clamp((scene - .16) / .23)));
-      experience.style.setProperty('--engineer-opacity', String(clamp((scene - .39) / .12)));
-
-      // Keep the promotion readable for half a viewport before the contact crossfade.
-      const overlap = Math.min(scene - 1.01, 1.12 - contactHeadingTop);
-      experience.style.setProperty('--experience-opacity', String(1 - ease((overlap - .14) / .32)));
-      const contactProgress = clamp(overlap / Math.max(.001, overlap + remaining));
-      for (const [index, item] of contactItems.entries()) {
-        item.style.setProperty('--entry', String(ease(contactProgress * contactItems.length - index)));
-      }
-    }
+    };
     function schedule() {
       if (!pending && motion.matches) { pending = true; requestAnimationFrame(draw); }
     }
     addEventListener('scroll',schedule,{passive:true});
-    const observer = new ResizeObserver(measurePanels);
-    observer.observe(collection);
-    observer.observe(experience);
-    addEventListener('resize',measurePanels);
+    addEventListener('resize',schedule);
     motion.addEventListener('change',schedule);
     draw();
   }
@@ -119,12 +77,12 @@ const linkedin = 'https://www.linkedin.com/in/raghavbaghla07';
   h1,h2,h3,h4,p { margin:0; }
   h1,h2,h3,h4 { font-family:var(--font-ui); }
   .intro { min-height:100svh; display:grid; place-items:center; padding:4rem var(--site-gutter); text-align:center; position:relative; }
-  h1 { font-size:clamp(2.8rem,8.3vw,8.5rem); font-weight:550; letter-spacing:-.065em; line-height:1.04; }
+  h1 { font-size:clamp(2rem,5.5vw,5.5rem); font-weight:550; letter-spacing:-.055em; line-height:1.08; }
   #greeting { display:grid; place-items:center; }
   .hello,.name { grid-area:1 / 1; }
   .hello { visibility:hidden; }
   .intro-copy { position:relative; }
-  .intro p { position:absolute; top:100%; width:100%; margin-top:1.25rem; font-size:clamp(1rem,2vw,1.45rem); color:rgb(255 255 255 / 59%); }
+  .intro p { margin-top:clamp(.65rem,2vw,1rem); font-size:clamp(1rem,1.5vw,1.25rem); line-height:1.5; color:rgb(255 255 255 / 59%); }
   :global(body:has(.intro) > .site-header) { position:absolute; inset:0 0 auto; }
   @keyframes greet { from { opacity:1; } to { opacity:0; } }
   @keyframes appear { from { opacity:0; } to { opacity:1; } }
@@ -137,57 +95,47 @@ const linkedin = 'https://www.linkedin.com/in/raghavbaghla07';
   .intro p { animation:appear .55s 2.3s ease-out both; }
   :global(body:has(.intro) > .site-header), .scroll { animation:show-controls .55s 2.85s ease-out both; }
   @media (prefers-reduced-motion:reduce) {
-    .hello,.name,.intro p,.scroll,:global(body:has(.intro) > .site-header) { animation-duration:1ms; }
+    .hello,.name,.intro p,.scroll,:global(body:has(.intro) > .site-header) { animation-duration:1ms; animation-delay:0s; }
   }
-  @media (prefers-reduced-motion:no-preference) {
-    
-    .work-stop::after { content:''; display:block; height:32svh; }
-    .work-stop > .panel { position:sticky; top:var(--pin-top,0px); min-height:100svh; }
+  @media (width > 720px) and (prefers-reduced-motion:no-preference) {
     .intro-copy,.card { transition:opacity 65ms linear; }
     .intro-copy { position:sticky; top:24svh; opacity:var(--intro-opacity,1); }
     @supports (animation-timeline:scroll(root)) {
       .intro-copy { transition:none; animation:greet 1s ease-in-out both; animation-timeline:scroll(root); animation-range:8svh 62svh; }
     }
-    .card,.contact :is(h2,.email,nav a,small) { opacity:var(--entry,1); }
-    .contact :is(h2,.email,nav a,small) { transition:opacity 65ms ease-out, translate 65ms ease-out; }
-    .contact :is(.email,nav a,small) { translate:0 calc((1 - var(--entry,1)) * .55rem); }
-    .card:focus-visible,.contact a:focus-visible { opacity:1; translate:none; }
-    .experience { opacity:var(--experience-opacity,1); transition:opacity 65ms ease-out; }
-    .experience:has(:focus-visible) { opacity:1; }
-
+    .card { opacity:var(--entry,1); }
+    .card:focus-visible { opacity:1; }
   }
   .scroll,.outline,.email,.contact nav a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; border-radius:999px; text-decoration:none; }
-  .scroll { position:absolute; top:calc(100% + 4.75rem); left:50%; translate:-50% 0; width:44px; border:1px solid #474747; font-size:1.3rem; }
-  .panel { max-width:var(--site-width); margin:auto; padding:clamp(4rem,9vw,8rem) var(--site-gutter); border-top:1px solid #303030; min-height:78svh; display:flex; flex-direction:column; justify-content:center; }
-  #collections { min-height:auto; justify-content:flex-start; padding-block:clamp(1.5rem,4svh,3rem); scroll-margin-top:1rem; }
-  h2 { font-size:clamp(2.4rem,5.3vw,5rem); font-weight:485; letter-spacing:-.06em; line-height:1.08; }
-  .cards { margin-top:2.5rem; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
-  .card { padding:clamp(1.35rem,2.6vw,2.5rem); border:1px solid #343434; background:#101010; border-radius:14px; text-decoration:none; }
+  .scroll { margin-top:clamp(1.5rem,4vw,3rem); width:44px; border:1px solid #474747; font-size:1.3rem; }
+  .panel { max-width:var(--site-width); margin:auto; padding:clamp(2rem,6vw,5rem) var(--site-gutter); border-top:1px solid #303030; }
+  #collections { padding-block:clamp(1.5rem,4svh,3rem); scroll-margin-top:1rem; }
+  h2 { font-size:clamp(1.75rem,3.8vw,3.5rem); font-weight:485; letter-spacing:-.05em; line-height:1.13; }
+  .cards { margin-top:clamp(1.25rem,3vw,2rem); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+  .card { padding:clamp(1.1rem,2.4vw,2rem); border:1px solid #343434; background:#101010; border-radius:14px; text-decoration:none; }
   .card:hover,.outline:hover,.scroll:hover,.contact nav a:hover { background:#191919; border-color:#888; }
-  .card h3 { margin:2rem 0 .65rem; font-weight:510; letter-spacing:-.04em; font-size:clamp(1.4rem,2.25vw,2.2rem); }
+  .card h3 { margin:clamp(.85rem,2vw,1.4rem) 0 .5rem; font-weight:510; letter-spacing:-.035em; font-size:clamp(1.25rem,1.8vw,1.75rem); }
   .card p,.timeline p { color:#aaa; line-height:1.6; }
-  .experience { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:2rem; }
+  .experience { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:clamp(1.5rem,3vw,2.5rem); }
   .outline,.contact nav a { border:1px solid #555; padding:.6rem 1.1rem; font-size:.9rem; }
   .outline { margin-top:1.5rem; }
-  .employer h3 { font-size:2rem; font-weight:550; letter-spacing:-.045em; }
-  .timeline { list-style:none; margin:1.8rem 0 0; padding:0; }
+  .employer h3 { font-size:clamp(1.25rem,2.25vw,1.65rem); font-weight:550; letter-spacing:-.035em; }
+  .timeline { list-style:none; margin:1.25rem 0 0; padding:0; }
   .timeline li { position:relative; padding-left:2rem; }
-  .timeline li:first-child { padding-bottom:clamp(3rem,9vh,6rem); }
+  .timeline li:first-child { padding-bottom:1.75rem; }
   .timeline li::before { content:''; position:absolute; top:7px; left:0; width:10px; height:10px; background:#eee; border-radius:50%; }
-  .timeline li:first-child::after { content:''; position:absolute; top:12px; left:4px; width:2px; height:100%; background:#ddd; }
-  @media(prefers-reduced-motion:no-preference) {
-    #collections > * { opacity:var(--cards-opacity,1); }
-    #collections:has(:focus-visible) > *, .experience:has(:focus-visible) > div:first-child { opacity:1; }
-    .experience > div:first-child,.employer { opacity:var(--intern-opacity,1); }
-    .timeline li:first-child::after { transform-origin:bottom; transform:scaleY(var(--progress,1)); transition:transform 65ms ease-out; }
-    .timeline li:first-child :is(h4,p),.timeline li:first-child::before,.experience > div:first-child,.employer { transition:opacity 65ms ease-out; }
-    .timeline li:first-child :is(h4,p),.timeline li:first-child::before { opacity:var(--engineer-opacity,1); }
-    .marker { position:absolute; left:0; top:7px; width:10px; height:100%; transform:translateY(calc((1 - var(--progress,1))*100%)); transition:transform 65ms ease-out; pointer-events:none; z-index:1; }
-    .marker::before { content:''; display:block; height:10px; border-radius:50%; background:#eee; box-shadow:0 0 0 4px #090909,0 0 0 5px #777; }
-  }
-  .timeline h4 { font-size:1.2rem; font-weight:520; } .timeline p { margin-top:.3rem; }
-  .contact { align-items:center; justify-content:flex-start; text-align:center; gap:1.7rem; min-height:100svh; }
-  .email { background:#f1f1f1; color:#101010; font-weight:550; padding:.8rem 1.4rem; gap:.7rem; } .email:hover { background:#d7d7d7; color:#080808; }
+  .timeline li:first-child::after { content:''; position:absolute; top:17px; left:4px; width:2px; height:calc(100% - 10px); background:#777; }
+  .timeline h4 { font-size:1.1rem; font-weight:520; } .timeline p { margin-top:.3rem; }
+  .contact { display:flex; flex-direction:column; align-items:center; text-align:center; gap:clamp(1rem,3vw,1.7rem); }
+  .email { max-width:100%; background:#f1f1f1; color:#101010; font-weight:550; padding:.65rem 1rem; gap:.6rem; } .email:hover { background:#d7d7d7; color:#080808; }
+  .email span { min-width:0; overflow-wrap:anywhere; }
   .contact nav { display:flex; flex-wrap:wrap; justify-content:center; gap:.6rem; } small { color:#999; margin-top:2rem; }
-  @media(max-width:720px){  .cards,.experience{grid-template-columns:1fr} .experience{align-content:center;gap:3rem} .card h3{margin-top:1rem} }
+  @media (width <= 720px) {
+    .intro { min-height:72svh; padding-block:5rem 2rem; }
+    .intro-copy { min-width:0; }
+    .cards,.experience { grid-template-columns:minmax(0,1fr); }
+    .cards { gap:.75rem; }
+    .outline { margin-top:1rem; }
+    small { margin-top:1rem; }
+  }
 </style>

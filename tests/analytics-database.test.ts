@@ -59,8 +59,13 @@ test('dashboard reports enforce ownership, count distinct browsers, and retain c
     assert.ok(details.retention.every(r=>r.eligible===1 && r.returned===1));
     assert.ok(details.hours.some(h=>h.zone==='Asia/Kolkata' && h.hour_of_day===5 && h.views===3));
     assert.ok(!JSON.stringify(details).includes(visitor));
-    for(const page of ['books','notebook']){
+    for(const page of ['home','books','notebook','archive']){
       await db.query("select public.rb_visit(gen_random_uuid(),$1,$2,null,10,0,'Direct',null,null)",[visitor,page]);
+    }
+    const pages=await scalar<{page:string;label:string}[]>(
+      "select public.rb_analytics_report(current_date,current_date,'day')->'time_total' v");
+    for(const [page,label] of Object.entries({home:'Homepage',books:'Bookshelf',notebook:'Notebook',archive:'Writing archive'})){
+      assert.equal(pages.find(row=>row.page===page)?.label,label);
     }
     await assert.rejects(db.query("select public.rb_visit(gen_random_uuid(),$1,'studio',null,10,0,'Direct',null,null)",[visitor]),/Invalid measurement/);
     await db.exec('set role service_role');

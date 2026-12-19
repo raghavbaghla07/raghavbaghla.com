@@ -1,17 +1,14 @@
 ---
 import WritingLayout from '../layouts/WritingLayout.astro';
-import { createPublicClient } from '../lib/supabase';
-import { excerpt, type PublishedPost } from '../lib/studio-content';
+import { collectionPosts } from '../lib/collection-posts';
+import { displayPostSummary, displayPostTitle, excerpt } from '../lib/studio-content';
 
-const client = createPublicClient();
 const sections = [
   { key: 'learning', title: 'Raghav’s Notebook', intro: 'The notes I’m making as I prepare for a government exam.' },
   { key: 'products', title: 'Things I use', intro: 'What I bought, how it held up, and whether I’d buy it again.' },
 ] as const;
 const collections = await Promise.all(sections.map(async section => {
-  const result = await client?.from('rb_posts').select('slug,title,body,article,published_at,images')
-    .eq('article->>collection', section.key).order('published_at', {ascending:false}).limit(100);
-  return { ...section, unavailable: !result || !!result.error, posts: (result?.data ?? []) as PublishedPost[] };
+  return { ...section, ...await collectionPosts(section.key) };
 }));
 Astro.response.headers.set('Cache-Control','no-store');
 ---
@@ -33,8 +30,8 @@ Astro.response.headers.set('Cache-Control','no-store');
         !section.posts.length && section.key === 'products' ? <p>No product stories published yet.</p> :
         section.posts.map(post => <article class="entry">
           <div><time datetime={post.published_at}>{new Date(post.published_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})}</time>
-          <h3><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{post.title}</a></h3>
-          <p>{post.article?.summary || excerpt(post.body)}</p></div>
+          <h3><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{displayPostTitle(post)}</a></h3>
+          <p>{displayPostSummary(post.slug, post.article?.summary) || excerpt(post.body)}</p></div>
           {post.article?.cover && post.images.some(img => img.path === post.article?.cover) && <img loading="lazy" src={`/media/${post.article.cover}`} alt={post.images.find(img => img.path === post.article?.cover)?.alt ?? ''} />}
         </article>)}
     </div>

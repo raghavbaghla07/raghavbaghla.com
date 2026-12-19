@@ -1,3 +1,12 @@
+export function referrerSource(referrer: string) {
+  if (!referrer) return 'Direct';
+  try {
+    return measurementHost(new URL(referrer).hostname) ?? 'Unknown';
+  } catch {
+    return 'Unknown';
+  }
+}
+
 export function optedOut(headers: Headers) {
   return headers.get('sec-gpc') === '1' || headers.get('dnt') === '1';
 }

@@ -1,17 +1,12 @@
 ---
 import CollectionIntro from '../components/CollectionIntro.astro';
 import WritingLayout from '../layouts/WritingLayout.astro';
-import { createPublicClient } from '../lib/supabase';
-import { excerpt, type PublishedPost } from '../lib/studio-content';
+import { collectionPosts } from '../lib/collection-posts';
+import { displayPostSummary, displayPostTitle, excerpt } from '../lib/studio-content';
 import '../styles/collections.css';
 
-const result = await createPublicClient()?.from('rb_posts')
-  .select('slug,title,body,article,images,published_at')
-  .eq('article->>collection', 'products')
-  .order('published_at', { ascending: false })
-  .limit(100)
-  .abortSignal(AbortSignal.timeout(3000));
-const stories = (result?.data ?? []) as PublishedPost[];
+const { posts: stories, unavailable } = await collectionPosts('products');
+if (unavailable) Astro.response.headers.set('Cache-Control', 'no-store');
 const toolkit = [
   { name:'Astro', job:'Pages', href:'https://astro.build/', note:'The journal and the bookshelf use Astro. Open an essay and its words arrive in the page itself, ready to read while the interactive controls load.' },
   { name:'TypeScript', job:'Code', href:'https://www.typescriptlang.org/', note:'The editor and the reading pages share a description of what an article can contain. That keeps the preview in step with the version readers see.' },
@@ -30,14 +25,14 @@ const toolkit = [
       {stories.map(post => {
         const cover = post.images.find(image => image.path === post.article?.cover);
         return <li class="product-note">
-          <div><h3><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{post.title}</a></h3>
-          <p>{post.article?.summary || excerpt(post.body)}</p></div>
+          <div><h3><a href={`/writing/${encodeURIComponent(post.slug)}/`}>{displayPostTitle(post)}</a></h3>
+          <p>{displayPostSummary(post.slug, post.article?.summary) || excerpt(post.body)}</p></div>
           {cover && <img src={`/media/${cover.path}`} alt={cover.alt} loading="lazy" />}
         </li>;
       })}
     </ul>
   </section>}
-  {result?.error && <p class="notice" role="status">Product stories are temporarily unavailable.</p>}
+  {unavailable && <p class="notice" role="status">Product stories are temporarily unavailable.</p>}
   <section class="collection-section">
     <div class="overview">
       <h2>My digital toolkit</h2>

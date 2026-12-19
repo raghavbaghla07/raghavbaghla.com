@@ -9,7 +9,7 @@ const incorrect = params.get('incorrect') ?? '';
 const award = params.get('award') ?? '1';
 const penalty = params.get('penalty') ?? '0.25';
 function marks(value: string) {
-  if (!/^\s*(?:\d+(?:\.\d+)?|\.\d+)(?:\s*\/\s*\d+)?\s*$/.test(value)) return NaN;
+  if (!/^\s*(?:\d+(?:\.\d+)?|\.\d+)(?:\s*\/\s*(?:\d+(?:\.\d+)?|\.\d+))?\s*$/.test(value)) return NaN;
   const [top, bottom = '1'] = value.split('/');
   return Number(top) / Number(bottom);
 }

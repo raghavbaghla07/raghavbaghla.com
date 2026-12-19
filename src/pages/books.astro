@@ -1,16 +1,11 @@
 ---
 import WritingLayout from '../layouts/WritingLayout.astro';
 import CollectionIntro from '../components/CollectionIntro.astro';
-import { createPublicClient } from '../lib/supabase';
-import { excerpt, type PublishedPost } from '../lib/studio-content';
+import { collectionPosts } from '../lib/collection-posts';
+import { displayPostSummary, displayPostTitle, excerpt } from '../lib/studio-content';
 
-const client = createPublicClient();
-const result = await client?.from('rb_posts')
-  .select('slug,title,body,article,published_at,images')
-  .contains('article', { tags: ['Books'] })
-  .order('published_at', { ascending: false })
-  .abortSignal(AbortSignal.timeout(3000));
-const notes = (result?.data ?? []) as PublishedPost[];
+const { posts: notes, unavailable } = await collectionPosts('Books');
+if (unavailable) Astro.response.headers.set('Cache-Control', 'no-store');
 const reflectionUrl = 'https://www.linkedin.com/posts/raghavbaghla07_theres-always-so-much-talk-about-improving-activity-7482282672656904193-mFT_';
 ---
 <WritingLayout title="The Bookshelf · Raghav Baghla" description="Reading notes, conversations and ideas from the books on Raghav’s shelf.">
@@ -19,10 +14,10 @@ const reflectionUrl = 'https://www.linkedin.com/posts/raghavbaghla07_theres-alwa
   </CollectionIntro>
   <section class="entries" aria-labelledby="notes-title">
     <h2 id="notes-title">Reading notes</h2>
-    {result?.error && <p class="notice">Some reading notes are temporarily unavailable.</p>}
+    {unavailable && <p class="notice">Some reading notes are temporarily unavailable.</p>}
     {notes.map(note => <article>
-      <h3><a href={`/writing/${encodeURIComponent(note.slug)}/`}>{note.title}</a></h3>
-      <p>{note.article?.summary || excerpt(note.body)}</p>
+      <h3><a href={`/writing/${encodeURIComponent(note.slug)}/`}>{displayPostTitle(note)}</a></h3>
+      <p>{displayPostSummary(note.slug, note.article?.summary) || excerpt(note.body)}</p>
     </article>)}
     <article>
       <h3><a href={reflectionUrl}>When to leave a conversation</a></h3>

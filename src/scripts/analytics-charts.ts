@@ -113,6 +113,7 @@ export function trendChart<K extends string>(title:string,trend:({day:string}&Re
   svg.setAttribute('preserveAspectRatio','none');
   svg.addEventListener('pointermove',event=>{
     const bounds=svg.getBoundingClientRect();
+    if (!bounds.width) return;
     highlight(Math.round(((event.clientX-bounds.left)/bounds.width*640-left)/(right-left)*(trend.length-1)));
   });
   svg.addEventListener('keydown',event=>{

@@ -75,6 +75,7 @@ createServer((req,res)=>{
           case 'rb_save_article':sql='select * from public.rb_save_article($1,$2,$3,$4,$5,$6)';values=[args.p_id,args.p_title,args.p_body,JSON.stringify(args.p_images),JSON.stringify(args.p_article),args.p_expected_revision];break;
           case 'rb_publish_draft':sql='select * from public.rb_publish_draft($1,$2)';values=[args.p_id,args.p_expected_revision];break;
           case 'rb_unpublish_post':await db.query('select public.rb_unpublish_post($1)',[args.p_id]);return send(null);
+          case 'rb_delete_article':await db.query('select public.rb_delete_article($1,$2)',[args.p_id,args.p_expected_revision]);return send(null);
           default:return send({message:'Unknown RPC'},404);
         }
         return send((await db.query(sql,values)).rows[0]);
@@ -83,8 +84,14 @@ createServer((req,res)=>{
         const table=route.endsWith('rb_posts')?'rb_posts':'rb_drafts';
         let sql=`select * from public.${table}`;const values:unknown[]=[];
         const slug=url.searchParams.get('slug');if(slug?.startsWith('eq.')&&table==='rb_posts'){sql+=' where slug=$1';values.push(slug.slice(3));}
-        const order=url.searchParams.get('order');if(order==='updated_at.desc'||order==='published_at.desc')sql+=` order by ${order.split('.')[0]} desc`;
-        const result=await db.query(sql,values);res.setHeader('Content-Range',`0-${Math.max(0,result.rows.length-1)}/${result.rows.length}`);return send(result.rows);
+        const order=url.searchParams.get('order')?.split(',')[0];
+        if(order==='updated_at.desc'||order==='published_at.desc')sql+=` order by ${order.split('.')[0]} desc,id`;
+        else if(order==='id.asc')sql+=' order by id';
+        const {rows}=await db.query(sql,values);
+        const offset=Number(url.searchParams.get('offset')??0),limit=Number(url.searchParams.get('limit')??rows.length);
+        const page=rows.slice(offset,offset+limit);
+        res.setHeader('Content-Range',page.length?`${offset}-${offset+page.length-1}/${rows.length}`:`*/${rows.length}`);
+        return send(page);
       }
       const storage=route.match(/^\/storage\/v1\/object\/(sign\/|authenticated\/)?rb-studio-images\/(.+)$/);
       if(storage){

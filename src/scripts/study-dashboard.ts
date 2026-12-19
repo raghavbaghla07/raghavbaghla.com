@@ -28,7 +28,7 @@ function read(fallback: StudyState): StudyState {
       subject && typeof subject.id === 'string' && typeof subject.name === 'string' && subject.name.trim() &&
       inRange(subject.total, 9999) && subject.total > 0 && inRange(subject.completed, subject.total)) : [];
     const days = Object.fromEntries(Object.entries(value.days ?? {}).filter(([key, minutes]) => datePattern.test(key) && inRange(minutes, 1440))) as Record<string,number>;
-    return {days, subjects, exam: typeof value.exam === 'string' && datePattern.test(value.exam) && Number.isFinite(Date.parse(value.exam)) ? value.exam : ''};
+    return {days, subjects, exam: typeof value.exam === 'string' && datePattern.test(value.exam) && Number.isFinite(Date.parse(value.exam)) && new Date(value.exam).toISOString().slice(0,10) === value.exam ? value.exam : ''};
   } catch (error) {
     if (error instanceof SyntaxError) return empty();
     storageNotice.hidden = false;

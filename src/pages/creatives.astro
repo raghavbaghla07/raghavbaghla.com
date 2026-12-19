@@ -1,14 +1,10 @@
 ---
 import WritingLayout from '../layouts/WritingLayout.astro';
-import { createPublicClient } from '../lib/supabase';
-import { excerpt, type PublishedPost } from '../lib/studio-content';
+import { collectionPosts } from '../lib/collection-posts';
+import { displayPostSummary, displayPostTitle, excerpt } from '../lib/studio-content';
 
-const client = createPublicClient();
-const result = await client?.from('rb_posts')
-  .select('slug,title,body,article,published_at,images')
-  .contains('article', { tags: ['Creatives'] })
-  .order('published_at', { ascending: false });
-const works = (result?.data ?? []) as PublishedPost[];
+const { posts: works, unavailable } = await collectionPosts('Creatives');
+if (unavailable) Astro.response.headers.set('Cache-Control', 'no-store');
 const emmetPost = 'https://www.linkedin.com/posts/raghavbaghla07_%F0%9D%9F%AC%F0%9D%9F%AD-%F0%9D%97%98%F0%9D%97%BA%F0%9D%97%BA%F0%9D%97%B2%F0%9D%98%81-homework-series-namaste-activity-7417573777326403585--p6x';
 ---
 <WritingLayout title="Creatives · Raghav Baghla" description="Browse Raghav’s visual work and try his interactive Emmet demo.">
@@ -34,7 +30,7 @@ const emmetPost = 'https://www.linkedin.com/posts/raghavbaghla07_%F0%9D%9F%AC%F0
       <div class="links"><a href={emmetPost}>Read the post on LinkedIn <span aria-hidden="true">↗</span></a></div>
     </div>
   </section>
-  {result?.error && <p role="status">More work is temporarily unavailable.</p>}
+  {unavailable && <p role="status">More work is temporarily unavailable.</p>}
   {works.length > 0 && <section class="gallery" aria-label="Creative work">
     {works.map(work => {
       const cover = work.images.find(image => image.path === work.article?.cover) ?? work.images[0];
@@ -42,9 +38,9 @@ const emmetPost = 'https://www.linkedin.com/posts/raghavbaghla07_%F0%9D%9F%AC%F0
       return <article>
         <a href={href}>
           {cover && <img src={`/media/${cover.path}`} alt={cover.alt} loading="lazy" />}
-          <h2>{work.title}</h2>
+          <h2>{displayPostTitle(work)}</h2>
         </a>
-        <p>{work.article?.summary || excerpt(work.body)}</p>
+        <p>{displayPostSummary(work.slug, work.article?.summary) || excerpt(work.body)}</p>
       </article>;
     })}
   </section>}
