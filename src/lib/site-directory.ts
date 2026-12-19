@@ -28,7 +28,6 @@ export const directory: DirectoryEntry[] = [
   {href:'/newsletter/', title:'The Afterthoughts — Letters', section:'Newsletter', summary:'Follow new essays by email or RSS.'},
   {href:'/study/', title:'Your study dashboard', section:'Study tools', summary:'Track study time, subject progress and the countdown to your exam.'},
   {href:'/study/score-calculator/', title:'Negative marking calculator', section:'Study tools', summary:'Calculate a practice paper score using your exam’s marking scheme.'},
-  {href:'/books/attitude-is-everything/', title:'The man in the next seat', section:'The Bookshelf', summary:'A bus journey and a conversation about Attitude Is Everything by Jeff Keller.'},
   {href:'/fieldnotes/', title:'Field notes', section:'Writing', summary:'The archive of published learning notes and product stories.'},
   {href:'/fieldnotes/revision-sheet/', title:'Active recall and revision sheet', section:'Resources', summary:'A printable worksheet for testing what you remember about a single topic.'},
   ...studyNotes.map(note => ({href:'/notebook/' + note.slug + '/', title:note.title, summary:note.summary, section:'Raghav’s Notebook', keywords:note.subject + ' ' + note.slug.replaceAll('-', ' ')})),
