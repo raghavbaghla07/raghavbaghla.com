@@ -11,7 +11,7 @@ const { note } = Astro.props;
 const related = studyNotes.find(entry => entry.slug === note.related)!;
 ---
 <WritingLayout title={`${note.title} · Raghav’s Notebook`} description={note.summary}>
-  <article class="nb-shell note">
+  <article class="nb-shell note" data-read-detail={"note:" + note.slug}>
     <a class="nb-return" href="/notebook/">Raghav’s Notebook</a>
     <header class="nb-hero">
       <span class="nb-label">{note.subject}</span><h1>{note.title}</h1><p>{note.summary}</p>

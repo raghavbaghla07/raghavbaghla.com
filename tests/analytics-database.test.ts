@@ -95,3 +95,53 @@ test('dashboard reports enforce ownership, count distinct browsers, and retain c
     assert.equal(await scalar("select public.rb_analytics_report(date '2000-01-05',date '2000-01-05','day')#>'{metrics,current,rate}' v"),null);
   } finally { await db.close(); }
 });
+
+test('page activity separates profile clicks and signup attribution from article reports', async () => {
+  const db = new PGlite();
+  try {
+    await initializeFixture(db);
+    const visitor = crypto.randomUUID(), owner = crypto.randomUUID();
+    await db.query('insert into public.rb_studio_owners values ($1)',[owner]);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+    await db.exec("set timezone='UTC'; set role anon");
+    await assert.rejects(db.exec('select * from public.rb_site_clicks'),/permission denied/);
+    const visits = new Map<string,string>();
+    for (const page of ['home','archive','newsletter','projects','about','resources','resource:reading-journal',
+      'notebook','note:average-speed','study','score-calculator','revision-sheet','books']) {
+      const id = crypto.randomUUID();
+      visits.set(page,id);
+      await db.query("select public.rb_visit($1,$2,$3,null,1,0,'Direct',gen_random_uuid(),'GitHub')",[id,visitor,page]);
+    }
+    const click=crypto.randomUUID();
+    for (const who of [visitor, visitor, crypto.randomUUID()]) {
+      await db.query("select public.rb_visit($1,$2,'projects',null,1,0,'Direct',$3,'Email')",
+        [visits.get('projects'),who,who===visitor?click:crypto.randomUUID()]);
+    }
+    await assert.rejects(db.query("select public.rb_visit(gen_random_uuid(),$1,'note:private?query',null,1,0,'Direct',null,null)",[visitor]),/Invalid measurement/);
+    await db.exec('reset role; set role service_role');
+    for (const page of ['archive','newsletter','about']) {
+      await db.query("select * from public.rb_follow_afterthoughts_with_welcome($1,'test',$2,$3)",
+        [page+'@example.invalid',visits.get(page),visitor]);
+    }
+    await db.exec('reset role; set role authenticated');
+    const report = async () => (await db.query<{r:{page_activity:{page:string;views:number;clicks:Record<string,number>;signups:number}[],
+      funnel:unknown,links:unknown}}>("select public.rb_analytics_report(current_date,current_date,'day') r")).rows[0].r;
+    const result=await report();
+    assert.equal(result.page_activity.length,visits.size);
+    for (const row of result.page_activity) {
+      assert.equal(row.views,1);
+      assert.equal(row.signups,['archive','newsletter'].includes(row.page)?1:0);
+      assert.deepEqual(row.clicks,row.page==='projects'?{GitHub:1,Email:1}:{GitHub:1});
+    }
+    assert.deepEqual(result.funnel,{views:0,eligible:0,signups:0,confirmed:0});
+    assert.deepEqual(result.links,[]);
+    assert.ok(!JSON.stringify(result).includes(visitor));
+    await db.exec('reset role');
+    await db.exec(await readFile(new URL('./fixtures/seed-analytics.sql',import.meta.url),'utf8'));
+    const before=await report();
+    await db.exec("select public.rb_measure(gen_random_uuid(),gen_random_uuid(),'article',(select id from public.rb_posts limit 1),1,0,'Direct',gen_random_uuid(),'Telegram',null,null,null,null,null,null,true,false)");
+    const after=await report();
+    assert.deepEqual(after.links,before.links);
+    assert.ok(after.page_activity.some(row=>row.page==='article' && row.clicks.Telegram));
+  } finally { await db.close(); }
+});

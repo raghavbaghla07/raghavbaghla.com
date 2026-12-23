@@ -1,12 +1,11 @@
-import { browserOptOut, linkDestination, referrerSource } from '../lib/readership';
+import { browserOptOut, linkDestination, referrerSource, siteDestination, trackedPage } from '../lib/readership';
 
 function measure() {
   if (browserOptOut(navigator)) return;
   const article = document.querySelector<HTMLElement>('[data-read-post]');
   const body = article?.querySelector<HTMLElement>('.article-content');
-  const path = location.pathname.replace(/\/$/, '');
-  const page = article ? 'article' : path === '/writing' ? 'archive' : path === '' ? 'home'
-    : path==='/books' ? 'books' : path==='/notebook' ? 'notebook' : null;
+  const detail = document.querySelector<HTMLElement>('[data-read-detail]')?.dataset.readDetail;
+  const page = trackedPage(location.pathname, !!article, detail);
   if (!page) return;
   let visitor: string = crypto.randomUUID();
   try {
@@ -44,7 +43,12 @@ function measure() {
       campaign:campaign && /^[a-z][a-z0-9_-]{0,47}$/i.test(campaign) ? campaign : null,
       medium:medium && /^[a-z_]{1,20}$/i.test(medium) ? medium : null,
       click:destination ? crypto.randomUUID() : null, destination });
-    if (navigator.sendBeacon('/api/readership', new Blob([payload], {type:'application/json'}))) lastSent = state;
+    lastSent = state;
+    // Same-origin beacons otherwise send the full page query in the Referer header.
+    void fetch('/api/readership', {
+      method:'POST', keepalive:true, referrerPolicy:'strict-origin', credentials:'omit',
+      headers:{'Content-Type':'application/json'}, body:payload,
+    }).then(response => { if (!response.ok) lastSent = ''; }).catch(() => { lastSent = ''; });
   }
   for (const event of ['scroll','pointerdown','keydown']) window.addEventListener(event, () => { tick(); lastInput = performance.now(); }, {passive:true});
   window.addEventListener('focus', () => { tick(); lastInput = performance.now(); send(); });
@@ -53,13 +57,19 @@ function measure() {
   window.addEventListener('pagehide', () => send());
   function recordClick(event: Event) {
     const anchor = event.target instanceof Element && event.target.closest('a');
-    if (!(anchor instanceof HTMLAnchorElement) || !body) return;
-    const destination = linkDestination(anchor.href);
-    if (destination) send(destination, Array.from(body.querySelectorAll('a')).indexOf(anchor) + 1);
+    if (!(anchor instanceof HTMLAnchorElement)) return;
+    if (body?.contains(anchor)) {
+      // Keep the existing essay link positions, including internal links.
+      const destination = linkDestination(anchor.href);
+      if (destination) send(destination.replace('https://',''), Array.from(body.querySelectorAll('a')).indexOf(anchor) + 1);
+    } else {
+      const destination = siteDestination(anchor.href);
+      if (destination) send(destination);
+    }
   }
-  body?.addEventListener('click', recordClick);
-  body?.addEventListener('auxclick', event => { if (event.button === 1) recordClick(event); });
-  const form = article?.querySelector<HTMLFormElement>('.email-subscription form');
+  document.addEventListener('click', recordClick);
+  document.addEventListener('auxclick', event => { if (event.button === 1) recordClick(event); });
+  const form = document.querySelector<HTMLFormElement>('.email-subscription form');
   form?.addEventListener('submit', () => send(null,null,true));
   form?.addEventListener('formdata', (event: FormDataEvent) => {
     if (browserOptOut(navigator)) return;

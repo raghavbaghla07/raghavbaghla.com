@@ -24,3 +24,13 @@ An owner can refresh Studio to check the hourly distribution, retention, quick v
 - Page types include tracked landing pages. Section comparisons classify published posts using their current tags and collection. New landing page counts have no historical backfill.
 
 Run `npm.cmd test` to verify the migration on the in-memory database, and `npm.cmd run check` for the Astro client.
+
+## Page activity
+
+Apply `supabase/migrations/202612190001_page_activity.sql` after the welcome claim migration, then deploy the site. The migration replaces functions in place and preserves existing grants and visits. No backfill is required.
+
+Open Studio → Analytics → Content → Page activity. The date filter uses the UTC start of each visit. Views count visits once even if a reader clicks several links. Signups count visits with a new, activated subscription. Repeat submissions by an existing subscriber do not count. Attribution requires a matching visit and browser from the past day on Writing, Subscribe or an article. The existing Growth funnel remains article-only.
+
+The report combines the six named contact and social destinations with outbound essay links. Other external essay hosts are grouped under Other. Sharing controls count as clicks, not proof that a message was sent. Site controls are stored separately from numbered essay links so article rankings keep their original meaning. No historical site-control activity is inferred.
+
+Study tools and worksheets, resource templates and individual Notebook notes have separate page keys. Only static template identifiers, coarse destination labels and essay hostnames are used, without link paths, query strings or email addresses. DNT and GPC suppress collection and signup attribution. The readership request uses an origin-only referrer.

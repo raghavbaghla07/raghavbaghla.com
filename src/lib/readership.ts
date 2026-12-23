@@ -53,3 +53,33 @@ export function linkDestination(value: unknown) {
     return host && ['https:', 'http:'].includes(url.protocol) ? 'https://' + host : null;
   } catch { return null; }
 }
+
+const pages = new Map([
+  ['', 'home'], ['/writing', 'archive'], ['/books', 'books'], ['/notebook', 'notebook'],
+  ['/projects', 'projects'], ['/about', 'about'], ['/newsletter', 'newsletter'],
+  ['/resources', 'resources'], ['/study', 'study'], ['/study/score-calculator', 'score-calculator'],
+  ['/fieldnotes/revision-sheet', 'revision-sheet'],
+]);
+
+// Use only identifiers from the static page template, never a visitor-supplied slug.
+export function trackedPage(pathname: string, article: boolean, detail?: string) {
+  if (article) return 'article';
+  if (detail && /^(resource|note):[a-z0-9-]{1,60}$/.test(detail)) return detail;
+  return pages.get(pathname.replace(/\/$/, '')) ?? null;
+}
+
+const profiles: Record<string,string> = {
+  'github.com':'GitHub', 'linkedin.com':'LinkedIn', 't.me':'Telegram', 'telegram.me':'Telegram',
+  'instagram.com':'Instagram', 'youtube.com':'YouTube', 'youtu.be':'YouTube',
+};
+
+export function siteDestination(href: string) {
+  const destination = linkDestination(href);
+  if (destination === 'mailto:') return 'Email';
+  const host = destination?.replace(/^https:\/\/(www\.)?/, '');
+  return host && Object.hasOwn(profiles,host) ? profiles[host] : null;
+}
+
+export function isSiteDestination(value: unknown): value is string {
+  return typeof value === 'string' && (value === 'Email' || Object.values(profiles).includes(value));
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { audienceLabels, browserOptOut, campaignLabels, linkDestination, measurementHost, optedOut, referrerSource } from '../src/lib/readership.ts';
+import { siteDestination, trackedPage, audienceLabels, browserOptOut, campaignLabels, linkDestination, measurementHost, optedOut, referrerSource } from '../src/lib/readership.ts';
 
 test('referrers retain only valid hostnames and tolerate malformed URLs', () => {
   assert.equal(referrerSource(''), 'Direct');
@@ -26,4 +26,28 @@ test('analytics accepts coarse labels and publisher-approved campaigns', () => {
   assert.equal(linkDestination('mailto:someone@example.org'),'mailto:');
   assert.equal(linkDestination('https://192.0.2.1/foo'),null);
   assert.equal(measurementHost('name@example.org'),null);
+});
+
+test('public page keys use trusted detail metadata and exclude arbitrary paths', () => {
+  for (const page of ['projects','about','newsletter','resources','study']) {
+    assert.equal(trackedPage('/'+page+'/',false),page);
+  }
+  assert.equal(trackedPage('/writing/',false),'archive');
+  assert.equal(trackedPage('/writing/post/',true),'article');
+  assert.equal(trackedPage('/study/score-calculator/',false),'score-calculator');
+  assert.equal(trackedPage('/notebook/average-speed/',false,'note:average-speed'),'note:average-speed');
+  assert.equal(trackedPage('/resources/reading-journal/',false,'resource:reading-journal'),'resource:reading-journal');
+  assert.equal(trackedPage('/resources/unpublished/',false),null);
+  assert.equal(trackedPage('/studio/',false),null);
+  assert.equal(trackedPage('/notebook/x/',false,'note:someone@example.org'),null);
+});
+
+test('site clicks carry only known destination names', () => {
+  for (const [host,label] of Object.entries({'github.com':'GitHub','www.linkedin.com':'LinkedIn',
+    'www.instagram.com':'Instagram','youtube.com':'YouTube','t.me':'Telegram'})) {
+    assert.equal(siteDestination('https://'+host+'/profile?email=private@example.org#details'),label);
+  }
+  assert.equal(siteDestination('mailto:private@example.org?subject=hello'),'Email');
+  assert.equal(siteDestination('https://github.com.example.org/'),null);
+  assert.equal(siteDestination('https://raghavbaghla.com/about/'),null);
 });

@@ -108,7 +108,16 @@ export function setupAnalytics(client:SupabaseClient|null,openModeration:(id:str
       const depth=bars('Scroll drop-off',r.depth.map(d=>({label:'Reached '+d.level+'%',value:d.reached,
         display:ratio(d.reached,r.funnel.views)+' · '+d.reached.toLocaleString()+' views'})),'Article views',r.funnel.views);
       depth.append(note('Share of article views that reached each point in the article body.'));
-      results.append(articles.root,time,depth);
+      results.append(articles.root);
+      if (r.page_activity) {
+        const destinations = ['Email','GitHub','LinkedIn','Telegram','Instagram','YouTube','Other'];
+        const activity = tableBlock('Page activity',
+          ['Page','Views',...destinations.map(name=>name+' clicks'),'Signups'],
+          r.page_activity.map(page=>[page.label,page.views,...destinations.map(name=>page.clicks[name]??0),page.signups]));
+        activity.append(note('Outbound clicks include profile, contact and sharing links. Signups count visits that led to a new subscription, grouped by visit date.'));
+        results.append(activity);
+      }
+      results.append(time,depth);
     } else if (selected==='Readers') {
       const pair=element('div',undefined,'analytics-pair');
       const countries=new Intl.DisplayNames(undefined,{type:'region'});

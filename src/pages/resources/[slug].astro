@@ -10,7 +10,7 @@ export function getStaticPaths() {
 const { template } = Astro.props;
 ---
 <WritingLayout title={`${template.title} · The resource library`} description={template.summary}>
-  <div class="nb-shell worksheet">
+  <div class="nb-shell worksheet" data-read-detail={"resource:" + template.slug}>
     <div class="actions"><a class="nb-link" href="/resources/">Resource library</a><button class="nb-button" type="button" id="print-resource" hidden>Print or save PDF</button></div>
     <article class:list={['paper', {'weekly':template.slug === 'weekly-study-planner'}]}>
       <header><span>Raghav’s Notebook</span><h1>{template.title}</h1><p>{template.instruction}</p></header>

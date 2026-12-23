@@ -2,7 +2,7 @@ import { getSecret } from 'astro:env/server';
 import type { APIRoute } from 'astro';
 import { createPublicClient } from '../../lib/supabase';
 import { subscriptionClient } from '../../lib/email-subscriptions';
-import { audienceLabels, campaignLabels, linkDestination, measurementHost, optedOut } from '../../lib/readership';
+import { audienceLabels, campaignLabels, isSiteDestination, linkDestination, measurementHost, optedOut } from '../../lib/readership';
 
 export const POST: APIRoute = async ({ request, url }) => {
   if (request.headers.get('origin') !== url.origin) return new Response(null, { status: 403 });
@@ -16,7 +16,9 @@ export const POST: APIRoute = async ({ request, url }) => {
     const raw = await request.text();
     if (raw.length > 4096) return new Response(null, { status: 413 });
     const data = JSON.parse(raw);
-    const destination = linkDestination(data.destination);
+    const host = measurementHost(data.destination);
+    const destination = isSiteDestination(data.destination) ? data.destination
+      : host ? 'https://' + host : linkDestination(data.destination);
     const visit = { p_id:data.id, p_visitor:data.visitor, p_page:data.page, p_post:data.post,
       p_seconds:data.seconds, p_depth:data.depth, p_source:data.source === 'Direct' ? 'Direct' : measurementHost(data.source) ?? 'Unknown',
       p_click:destination ? data.click : null, p_destination:destination };
