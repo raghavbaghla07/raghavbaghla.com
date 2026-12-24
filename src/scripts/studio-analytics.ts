@@ -1,3 +1,4 @@
+import {briefing, shifts, journeys, heatmap, conversion, type Behavior} from './analytics-behavior';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { dayMillis, formatDate, isoDay, ratio, secondsLabel, type DateRange, type Report } from '../lib/analytics-report';
 import { dailyReport, metricCards } from './analytics-daily';
@@ -23,6 +24,7 @@ export function setupAnalytics(client:SupabaseClient|null,openModeration:(id:str
   }
   let range=preset(30);
   let lib:Library|null=null,extra:Insights|undefined,prior:Report|null=null,summary:Report|null=null;
+  let behavior:Behavior|null=null;
   let daily:Report|null=null,week:DateRange;
   function navigate(name:string){
     const tab=byId<HTMLButtonElement>('analytics-tab-'+name);
@@ -76,11 +78,14 @@ export function setupAnalytics(client:SupabaseClient|null,openModeration:(id:str
       }
       const definitions=element('details');
       definitions.append(element('summary','How to read these numbers'),note('Each visit counts as a view. Unique browsers estimate people and can count one person on multiple devices. Active time counts focused reading. A good read reaches 90% with at least 30 seconds active. Completion means reaching the end. Trend lines show daily values. Rates change in percentage points.'));
-      results.append(presence,cards,definitions,findings(daily??r,prior,lib,extra),traffic,engagement);
+      results.append(presence,cards,definitions);
+      results.append(behavior?briefing(behavior,navigate):note("Detailed behavior reports unavailable. Refresh to retry."));
+      results.append(findings(daily??r,prior,lib,extra),traffic,engagement);
       if(summary) results.append(weekly(summary,week));
       void refreshLive(); timer=window.setInterval(()=>void refreshLive(),45000);
     } else if (selected==='Daily') {
       results.append(dailyReport(client,daily??r,lib?.posts??[]));
+      if(behavior) results.append(shifts(behavior));
       results.append(extra?hours(extra):unavailable(),weekdays(days));
     } else if (selected==='Content') {
       const detail=element('div',undefined,'analytics-article-focus');
@@ -111,14 +116,17 @@ export function setupAnalytics(client:SupabaseClient|null,openModeration:(id:str
       results.append(articles.root);
       if (r.page_activity) {
         const destinations = ['Email','GitHub','LinkedIn','Telegram','Instagram','YouTube','Other'];
+        const beforeTracking=behavior && range.end<behavior.page_since;
         const activity = tableBlock('Page activity',
           ['Page','Views',...destinations.map(name=>name+' clicks'),'Signups'],
-          r.page_activity.map(page=>[page.label,page.views,...destinations.map(name=>page.clicks[name]??0),page.signups]));
+          r.page_activity.map(page=>[page.label,page.views,...destinations.map(name=>page.clicks[name]??(beforeTracking && page.page!=='article'?'—':0)),beforeTracking && page.page!=='article'?'—':page.signups]));
         activity.append(note('Outbound clicks include profile, contact and sharing links. Signups count visits that led to a new subscription, grouped by visit date.'));
+        if(behavior && range.start<=behavior.page_since) activity.append(note('Site-wide clicks and signup attribution started '+formatDate(behavior.page_since)+' UTC. Earlier measurements cover article bodies only.'));
         results.append(activity);
       }
       results.append(time,depth);
     } else if (selected==='Readers') {
+      if(behavior) results.append(...journeys(behavior));
       const pair=element('div',undefined,'analytics-pair');
       const countries=new Intl.DisplayNames(undefined,{type:'region'});
       const regions=(r.breakdowns.countries ?? []).map(row=>({...row,label:/^[A-Z]{2}$/.test(row.label)? countries.of(row.label) ?? row.label : row.label}));
@@ -128,6 +136,7 @@ export function setupAnalytics(client:SupabaseClient|null,openModeration:(id:str
       results.append(audience,...(extra?loyalty(extra):[unavailable()]),pair,bars('Countries',regions,'Views'),coverage());
       if(extra) results.append(hours(extra));
     } else if (selected==='Sources') {
+      if(behavior) results.append(shifts(behavior,true));
       const values=(rows:{label:string;value:number}[]=[])=>rows.map(item=>[item.label,item.value]);
       const headings=['Article','Destination host','Link in article','Clicks'];
       const linkRows=(links:Report['links'])=>links.map(l=>[l.article,l.destination,l.link_number ?? '—',l.clicks]);
@@ -153,6 +162,7 @@ export function setupAnalytics(client:SupabaseClient|null,openModeration:(id:str
         tableBlock('UTM campaigns',['Campaign','Views'],values(r.breakdowns.campaigns)),
         tableBlock('Top outbound links',headings,linkRows(r.links)),details,coverage());
     } else if(selected==='Engagement'){
+      if(behavior) results.append(heatmap(behavior));
       const views=r.funnel.views;
       results.append(bars('Reading funnel',[{label:'Article opened',value:views,display:views.toLocaleString()},
         ...r.depth.map(d=>({label:'Reached '+d.level+'%',value:d.reached,display:d.reached+' · '+ratio(d.reached,views)}))],'Article views',views),
@@ -169,6 +179,7 @@ export function setupAnalytics(client:SupabaseClient|null,openModeration:(id:str
       else results.append(note('Could not load published articles. Refresh to try again.'));
       if(extra) results.append(quality(extra,'section','Page types'));
     } else {
+      if(behavior) results.append(conversion(behavior));
       const f=r.funnel, mail=r.newsletter;
       const funnel=tableBlock('Topic follow funnel',['Stage','Article visits','From previous step','From article view'],[
         ['Article view',f.eligible,'—',ratio(f.eligible,f.eligible)],
@@ -209,12 +220,14 @@ export function setupAnalytics(client:SupabaseClient|null,openModeration:(id:str
       };
       const regroup=restoreBucketFocus && daily;
       if(!regroup){
-        const [main,articles,details,previous,weeklyData]=await Promise.all([
+        const [main,articles,details,previous,weeklyData,patterns]=await Promise.all([
           fetchReport(range),library(client,range).catch(()=>null),
           client.rpc('rb_reader_insights',{p_start:range.start,p_end:range.end}),
-          fetchReport({start:isoDay(start-span),end:isoDay(start-dayMillis)}),fetchReport(week)]);
+          fetchReport({start:isoDay(start-span),end:isoDay(start-dayMillis)}),fetchReport(week),
+          client.rpc('rb_behavior_report',{p_start:range.start,p_end:range.end})]);
         if (generation!==version) return;
         if (!main) throw new Error();
+        behavior=patterns.data??null;
         daily=main;lib=articles;extra=details.data??undefined;prior=previous;summary=weeklyData;
       }
       const grouped=bucket==='day'?daily:await fetchReport(range,bucket);

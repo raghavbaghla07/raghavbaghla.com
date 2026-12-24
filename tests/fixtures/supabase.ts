@@ -51,6 +51,7 @@ createServer((req,res)=>{
       if(route.startsWith('/rest/v1/rpc/')){
         const args=json(); let sql:string; let values:unknown[];
         switch(route.split('/').pop()){
+          case 'rb_behavior_report':return send((await db.query<{r:unknown}>('select public.rb_behavior_report($1,$2) r',[args.p_start,args.p_end])).rows[0].r);
           case 'rb_reader_insights':return send((await db.query<{r:unknown}>('select public.rb_reader_insights($1,$2) r',[args.p_start,args.p_end])).rows[0].r);
           case 'rb_analytics_report':return send((await db.query<{r:unknown}>('select public.rb_analytics_report($1,$2,$3) r',[args.p_start,args.p_end,args.p_bucket])).rows[0].r);
           case 'rb_analytics_content':return send((await db.query<{r:unknown}>('select public.rb_analytics_content($1,$2,$3,$4,$5,$6) r',[args.p_start,args.p_end,args.p_search,args.p_sort,args.p_desc,args.p_offset])).rows[0].r);

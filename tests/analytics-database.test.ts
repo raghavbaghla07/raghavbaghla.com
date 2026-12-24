@@ -145,3 +145,35 @@ test('page activity separates profile clicks and signup attribution from article
     assert.ok(after.page_activity.some(row=>row.page==='article' && row.clicks.Telegram));
   } finally { await db.close(); }
 });
+
+test('behavior report counts journeys across midnight, source shifts, loyalty and article depth privately', async () => {
+  const db = new PGlite();
+  try {
+    await initializeFixture(db);
+    const owner=crypto.randomUUID(),visitor=crypto.randomUUID();
+    const sql="select public.rb_behavior_report('2020-01-01','2020-01-03') r";
+    await db.exec('set role anon');
+    await assert.rejects(db.exec(sql),/permission denied/);
+    await db.exec('reset role;set role authenticated');
+    await assert.rejects(db.exec(sql),/Owner access/);
+    await db.exec('reset role');
+    await db.query('insert into public.rb_studio_owners values ($1)',[owner]);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+    const {rows:[post]}=await db.query<{id:string}>("insert into public.rb_drafts(id,title,body) values(gen_random_uuid(),'An essay','Reading') returning id");
+    await db.query(`insert into public.rb_visits(id,visitor,page,post_id,seconds,depth,source,started,converted)
+      values(gen_random_uuid(),$1,'home',null,1,0,'Direct','2020-01-01 23:58Z',false),
+      (gen_random_uuid(),$1,'article',$2,45,65,'Direct','2020-01-02 00:03Z',false),
+      (gen_random_uuid(),$1,'newsletter',null,5,0,'Direct','2020-01-02 00:04Z',true),
+      (gen_random_uuid(),$1,'article',$2,60,100,'Direct','2020-01-02 01:00Z',false)`,[visitor,post.id]);
+    await db.exec("insert into public.rb_visits(id,visitor,page,seconds,depth,source,started) select gen_random_uuid(),gen_random_uuid(),'projects',3,0,'linkedin.com','2020-01-03 09:00Z' from generate_series(1,20);set role authenticated");
+    const {rows:[{r}]}=await db.query<{r:{funnel:number[];heat:{reached:number[]}[];moves:unknown[];pages:{label:string;exits:number}[];days:{returning_count:number;spike:boolean;surge:{host:string}}[]}}>(sql);
+    assert.deepEqual(r.funnel,[21,1,1]);
+    assert.equal(r.moves.length,2);
+    assert.equal(r.pages.find(p=>p.label==='An essay')?.exits,1);
+    assert.deepEqual(r.heat[0].reached,[2,2,2,2,2,2,1,1,1,1]);
+    assert.equal(r.days[1].returning_count,1);
+    assert.equal(r.days[2].spike,true);
+    assert.equal(r.days[2].surge.host,'linkedin.com');
+    assert.ok(!JSON.stringify(r).includes(visitor));
+  } finally { await db.close(); }
+});

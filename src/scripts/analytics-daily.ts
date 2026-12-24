@@ -36,7 +36,7 @@ function dayBreakdown(report:Report) {
   pair.append(bars('Top pages by active time',pages,'Active seconds'),bars('Traffic channels',channels,'Views'));
   const {new:fresh,returning}=report.audience;
   const audience=note(fresh.toLocaleString()+' new browser'+(fresh===1?'':'s')+' · '+returning.toLocaleString()+' returning browser'+(returning===1?'':'s')+' · '+
-    report.funnel.views.toLocaleString()+' article views · '+(report.depth.find(d=>d.level===90)?.reached ?? 0).toLocaleString()+' reached 90%');
+    report.funnel.views.toLocaleString()+(report.funnel.views===1?' article view · ':' article views · ')+(report.depth.find(d=>d.level===90)?.reached ?? 0).toLocaleString()+' reached 90%');
   return [metricCards(report),audience,pair];
 }
 

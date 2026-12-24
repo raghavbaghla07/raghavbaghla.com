@@ -34,3 +34,11 @@ Open Studio → Analytics → Content → Page activity. The date filter uses th
 The report combines the six named contact and social destinations with outbound essay links. Other external essay hosts are grouped under Other. Sharing controls count as clicks, not proof that a message was sent. Site controls are stored separately from numbered essay links so article rankings keep their original meaning. No historical site-control activity is inferred.
 
 Study tools and worksheets, resource templates and individual Notebook notes have separate page keys. Only static template identifiers, coarse destination labels and essay hostnames are used, without link paths, query strings or email addresses. DNT and GPC suppress collection and signup attribution. The readership request uses an origin-only referrer.
+
+## Journeys, loyalty and reading depth
+
+Apply `202612230001_behavior_report.sql` after page activity and before deploying Studio. The owner-only report returns aggregates for the selected UTC dates. Existing visits supply historical depth and inferred transitions. Tracking coverage varies by page and opt-out settings.
+
+- Overview and Daily compare complete days. Sources flags increases of at least ten views, half the prior seven-day mean and two population standard deviations. Source changes explain counts, not causality.
+- Readers groups consecutive page opens in the same browser within 30 minutes. A page can be an entry and an exit. Exits are provisional until 30 minutes have elapsed. Loyalty counts browsers seen on an earlier UTC date.
+- Engagement uses maximum scroll depth per view, in ten steps. Growth counts distinct browsers opening an article and then subscribing on that or a later visit in range. It excludes subscriptions without an attributed visit.

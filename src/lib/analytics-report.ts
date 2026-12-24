@@ -9,7 +9,7 @@ export type Report = {
   metrics:Record<'current'|'previous',Record<Metric,number|null>>;
   trend:Trend[];
   breakdowns:Partial<Record<'channels'|'hosts'|'campaigns'|'devices'|'countries'|'browsers',Breakdown[]>>;
-  page_activity?:{label:string;views:number;clicks:Record<string,number>;signups:number}[];
+  page_activity?:{page:string;label:string;views:number;clicks:Record<string,number>;signups:number}[];
   time_total:{page?:string;label:string;total:number;average:number}[];
   time_average:Report['time_total'];
   audience:{new:number;returning:number};
